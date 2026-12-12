@@ -1,0 +1,126 @@
+2026-11-10 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-10 10:00:05 INFO  [notifications] whatsapp_sent customer_id=16 template=payment_reminder_v2 message_id=wamid.4203ce3c6732c8d5
+2026-11-10 10:00:12 INFO  [notifications] whatsapp_sent customer_id=26 template=payment_reminder_v2 message_id=wamid.485bcca767cdd089
+2026-11-10 10:00:19 INFO  [notifications] whatsapp_sent customer_id=27 template=payment_reminder_v2 message_id=wamid.ed293a10d1e43429
+2026-11-10 10:00:26 INFO  [notifications] whatsapp_sent customer_id=10 template=payment_reminder_v2 message_id=wamid.976a10f63d55add9
+2026-11-10 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-11 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-11 10:00:05 INFO  [notifications] whatsapp_sent customer_id=10 template=payment_reminder_v2 message_id=wamid.94c4b89111934a41
+2026-11-11 10:00:12 INFO  [notifications] whatsapp_sent customer_id=18 template=payment_reminder_v2 message_id=wamid.fa32ae270577a6e6
+2026-11-11 10:00:19 INFO  [notifications] whatsapp_sent customer_id=38 template=payment_reminder_v2 message_id=wamid.70b6d298d8ad3c7f
+2026-11-11 10:00:26 INFO  [notifications] whatsapp_sent customer_id=15 template=payment_reminder_v2 message_id=wamid.6d87fa921a6c7aee
+2026-11-11 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-12 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-12 10:00:05 INFO  [notifications] whatsapp_sent customer_id=34 template=payment_reminder_v2 message_id=wamid.562e2127b168b582
+2026-11-12 10:00:12 INFO  [notifications] whatsapp_sent customer_id=32 template=payment_reminder_v2 message_id=wamid.39fc50633d5a2308
+2026-11-12 10:00:19 INFO  [notifications] whatsapp_sent customer_id=27 template=payment_reminder_v2 message_id=wamid.7aba404fb90220b3
+2026-11-12 10:00:26 INFO  [notifications] whatsapp_sent customer_id=43 template=payment_reminder_v2 message_id=wamid.a8ce153c204d05bf
+2026-11-12 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-13 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-13 10:00:05 INFO  [notifications] whatsapp_sent customer_id=16 template=payment_reminder_v2 message_id=wamid.1a5300850e3e6e67
+2026-11-13 10:00:12 INFO  [notifications] whatsapp_sent customer_id=2 template=payment_reminder_v2 message_id=wamid.c6840b5854ca9ab4
+2026-11-13 10:00:19 INFO  [notifications] whatsapp_sent customer_id=20 template=payment_reminder_v2 message_id=wamid.a8b9abf5675f1c38
+2026-11-13 10:00:26 INFO  [notifications] whatsapp_sent customer_id=40 template=payment_reminder_v2 message_id=wamid.f013d4dae8ffd5e9
+2026-11-13 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-14 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-14 10:00:05 INFO  [notifications] whatsapp_sent customer_id=9 template=payment_reminder_v2 message_id=wamid.5b5fb699f92554f8
+2026-11-14 10:00:12 INFO  [notifications] whatsapp_sent customer_id=50 template=payment_reminder_v2 message_id=wamid.c8add11e77837a2f
+2026-11-14 10:00:19 INFO  [notifications] whatsapp_sent customer_id=19 template=payment_reminder_v2 message_id=wamid.4172c64084529115
+2026-11-14 10:00:26 INFO  [notifications] whatsapp_sent customer_id=8 template=payment_reminder_v2 message_id=wamid.c87ce7ce23acb07e
+2026-11-14 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-15 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-15 10:00:05 INFO  [notifications] whatsapp_sent customer_id=27 template=payment_reminder_v2 message_id=wamid.90b90d517520ba6a
+2026-11-15 10:00:12 INFO  [notifications] whatsapp_sent customer_id=8 template=payment_reminder_v2 message_id=wamid.7d4653003e9b56fb
+2026-11-15 10:00:19 INFO  [notifications] whatsapp_sent customer_id=50 template=payment_reminder_v2 message_id=wamid.5375378b8ed32150
+2026-11-15 10:00:26 INFO  [notifications] whatsapp_sent customer_id=4 template=payment_reminder_v2 message_id=wamid.73d077cbb186730e
+2026-11-15 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-16 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-16 10:00:05 INFO  [notifications] whatsapp_sent customer_id=34 template=payment_reminder_v2 message_id=wamid.504215d5e8f89c53
+2026-11-16 10:00:12 INFO  [notifications] whatsapp_sent customer_id=48 template=payment_reminder_v2 message_id=wamid.ab16f59c7de728bf
+2026-11-16 10:00:19 INFO  [notifications] whatsapp_sent customer_id=40 template=payment_reminder_v2 message_id=wamid.c477ddbd527c1c4a
+2026-11-16 10:00:26 INFO  [notifications] whatsapp_sent customer_id=15 template=payment_reminder_v2 message_id=wamid.9ccc36c6d7449955
+2026-11-16 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-17 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-17 10:00:05 INFO  [notifications] whatsapp_sent customer_id=5 template=payment_reminder_v2 message_id=wamid.36d189754b7e299a
+2026-11-17 10:00:12 INFO  [notifications] whatsapp_sent customer_id=41 template=payment_reminder_v2 message_id=wamid.af66e9fdde61e6ea
+2026-11-17 10:00:19 INFO  [notifications] whatsapp_sent customer_id=3 template=payment_reminder_v2 message_id=wamid.5b280b553483d2d7
+2026-11-17 10:00:26 INFO  [notifications] whatsapp_sent customer_id=34 template=payment_reminder_v2 message_id=wamid.773de33c3b2e3cd7
+2026-11-17 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-18 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-18 10:00:05 INFO  [notifications] whatsapp_sent customer_id=32 template=payment_reminder_v2 message_id=wamid.565d0cf0919f4275
+2026-11-18 10:00:12 INFO  [notifications] whatsapp_sent customer_id=44 template=payment_reminder_v2 message_id=wamid.204499fd59acac6f
+2026-11-18 10:00:19 INFO  [notifications] whatsapp_sent customer_id=31 template=payment_reminder_v2 message_id=wamid.738dd445cbfa289d
+2026-11-18 10:00:26 INFO  [notifications] whatsapp_sent customer_id=21 template=payment_reminder_v2 message_id=wamid.98bfb1f84d844eb4
+2026-11-18 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-19 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-19 10:00:05 INFO  [notifications] whatsapp_sent customer_id=12 template=payment_reminder_v2 message_id=wamid.04e8120e1befb0c1
+2026-11-19 10:00:12 INFO  [notifications] whatsapp_sent customer_id=45 template=payment_reminder_v2 message_id=wamid.4998e1c9e7bd0416
+2026-11-19 10:00:19 INFO  [notifications] whatsapp_sent customer_id=8 template=payment_reminder_v2 message_id=wamid.adb74046e7dbc7a9
+2026-11-19 10:00:26 INFO  [notifications] whatsapp_sent customer_id=41 template=payment_reminder_v2 message_id=wamid.f50e82373b6c0584
+2026-11-19 10:01:00 INFO  [notifications] batch_finished sent=4 failed=0
+2026-11-20 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-20 10:00:05 ERROR [notifications] whatsapp_failed customer_id=48 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-20 10:00:12 ERROR [notifications] whatsapp_failed customer_id=34 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-20 10:00:19 ERROR [notifications] whatsapp_failed customer_id=38 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-20 10:00:26 ERROR [notifications] whatsapp_failed customer_id=46 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-20 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-21 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-21 10:00:05 ERROR [notifications] whatsapp_failed customer_id=40 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-21 10:00:12 ERROR [notifications] whatsapp_failed customer_id=21 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-21 10:00:19 ERROR [notifications] whatsapp_failed customer_id=38 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-21 10:00:26 ERROR [notifications] whatsapp_failed customer_id=50 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-21 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-22 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-22 10:00:05 ERROR [notifications] whatsapp_failed customer_id=41 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-22 10:00:12 ERROR [notifications] whatsapp_failed customer_id=16 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-22 10:00:19 ERROR [notifications] whatsapp_failed customer_id=25 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-22 10:00:26 ERROR [notifications] whatsapp_failed customer_id=18 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-22 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-23 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-23 10:00:05 ERROR [notifications] whatsapp_failed customer_id=20 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-23 10:00:12 ERROR [notifications] whatsapp_failed customer_id=3 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-23 10:00:19 ERROR [notifications] whatsapp_failed customer_id=30 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-23 10:00:26 ERROR [notifications] whatsapp_failed customer_id=19 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-23 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-24 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-24 10:00:05 ERROR [notifications] whatsapp_failed customer_id=13 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-24 10:00:12 ERROR [notifications] whatsapp_failed customer_id=50 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-24 10:00:19 ERROR [notifications] whatsapp_failed customer_id=28 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-24 10:00:26 ERROR [notifications] whatsapp_failed customer_id=9 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-24 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-25 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-25 10:00:05 ERROR [notifications] whatsapp_failed customer_id=12 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-25 10:00:12 ERROR [notifications] whatsapp_failed customer_id=22 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-25 10:00:19 ERROR [notifications] whatsapp_failed customer_id=9 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-25 10:00:26 ERROR [notifications] whatsapp_failed customer_id=1 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-25 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-26 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-26 10:00:05 ERROR [notifications] whatsapp_failed customer_id=12 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-26 10:00:12 ERROR [notifications] whatsapp_failed customer_id=43 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-26 10:00:19 ERROR [notifications] whatsapp_failed customer_id=30 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-26 10:00:26 ERROR [notifications] whatsapp_failed customer_id=16 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-26 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-27 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-27 10:00:05 ERROR [notifications] whatsapp_failed customer_id=29 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-27 10:00:12 ERROR [notifications] whatsapp_failed customer_id=6 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-27 10:00:19 ERROR [notifications] whatsapp_failed customer_id=44 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-27 10:00:26 ERROR [notifications] whatsapp_failed customer_id=5 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-27 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-28 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-28 10:00:05 ERROR [notifications] whatsapp_failed customer_id=6 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-28 10:00:12 ERROR [notifications] whatsapp_failed customer_id=50 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-28 10:00:19 ERROR [notifications] whatsapp_failed customer_id=8 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-28 10:00:26 ERROR [notifications] whatsapp_failed customer_id=40 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-28 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-29 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-29 10:00:05 ERROR [notifications] whatsapp_failed customer_id=38 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-29 10:00:12 ERROR [notifications] whatsapp_failed customer_id=34 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-29 10:00:19 ERROR [notifications] whatsapp_failed customer_id=11 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-29 10:00:26 ERROR [notifications] whatsapp_failed customer_id=45 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-29 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4
+2026-11-30 10:00:00 INFO  [notifications] batch_started channel=whatsapp template=payment_reminder_v2 recipients=4
+2026-11-30 10:00:05 ERROR [notifications] whatsapp_failed customer_id=24 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-30 10:00:12 ERROR [notifications] whatsapp_failed customer_id=27 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-30 10:00:19 ERROR [notifications] whatsapp_failed customer_id=50 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-30 10:00:26 ERROR [notifications] whatsapp_failed customer_id=43 template=payment_reminder_v2 error=WA_TEMPLATE_NOT_APPROVED template_status=EXPIRED
+2026-11-30 10:01:00 WARN  [notifications] batch_finished sent=0 failed=4

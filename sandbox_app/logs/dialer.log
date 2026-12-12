@@ -1,0 +1,499 @@
+2026-11-01 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-01 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-01 08:28:34 INFO  [dialer] call_placed customer_id=15 agent_id=5 attempt_id=1 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-01 08:29:04 INFO  [dialer] call_completed customer_id=15 attempt_id=1 outcome=NO_ANSWER duration_s=30
+2026-11-01 10:23:24 INFO  [dialer] call_placed customer_id=20 agent_id=3 attempt_id=2 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-01 10:27:21 INFO  [dialer] call_completed customer_id=20 attempt_id=2 outcome=CONNECTED duration_s=237
+2026-11-01 10:41:38 INFO  [dialer] call_placed customer_id=23 agent_id=3 attempt_id=3 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-01 10:47:46 INFO  [dialer] call_completed customer_id=23 attempt_id=3 outcome=CONNECTED duration_s=368
+2026-11-01 12:00:28 INFO  [dialer] call_placed customer_id=49 agent_id=4 attempt_id=4 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-01 12:01:27 INFO  [dialer] call_completed customer_id=49 attempt_id=4 outcome=CONNECTED duration_s=59
+2026-11-01 14:51:49 INFO  [dialer] call_placed customer_id=24 agent_id=5 attempt_id=5 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-01 14:53:01 INFO  [dialer] call_completed customer_id=24 attempt_id=5 outcome=CONNECTED duration_s=72
+2026-11-01 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-02 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-02 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-02 09:11:58 INFO  [dialer] call_placed customer_id=4 agent_id=2 attempt_id=6 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-02 09:17:07 INFO  [dialer] call_completed customer_id=4 attempt_id=6 outcome=CONNECTED duration_s=309
+2026-11-02 09:56:21 INFO  [dialer] call_placed customer_id=30 agent_id=4 attempt_id=7 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-02 09:56:44 INFO  [dialer] call_completed customer_id=30 attempt_id=7 outcome=BUSY duration_s=23
+2026-11-02 10:31:48 INFO  [dialer] call_placed customer_id=30 agent_id=3 attempt_id=8 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-02 10:32:09 INFO  [dialer] call_completed customer_id=30 attempt_id=8 outcome=NO_ANSWER duration_s=21
+2026-11-02 14:23:31 INFO  [dialer] call_placed customer_id=23 agent_id=2 attempt_id=9 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-02 14:23:57 INFO  [dialer] call_completed customer_id=23 attempt_id=9 outcome=SWITCHED_OFF duration_s=26
+2026-11-02 18:47:02 INFO  [dialer] call_placed customer_id=13 agent_id=1 attempt_id=10 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-02 18:47:56 INFO  [dialer] call_completed customer_id=13 attempt_id=10 outcome=CONNECTED duration_s=54
+2026-11-02 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-03 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-03 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-03 09:26:10 INFO  [dialer] call_placed customer_id=2 agent_id=1 attempt_id=11 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 09:26:32 INFO  [dialer] call_completed customer_id=2 attempt_id=11 outcome=NO_ANSWER duration_s=22
+2026-11-03 09:32:24 INFO  [dialer] call_placed customer_id=44 agent_id=4 attempt_id=12 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 09:32:46 INFO  [dialer] call_completed customer_id=44 attempt_id=12 outcome=NO_ANSWER duration_s=22
+2026-11-03 09:32:46 WARN  [dialer] retry_scheduled customer_id=44 attempt_id=12 retry_in_min=120
+2026-11-03 10:48:23 INFO  [dialer] call_placed customer_id=13 agent_id=5 attempt_id=13 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 10:49:00 INFO  [dialer] call_completed customer_id=13 attempt_id=13 outcome=NO_ANSWER duration_s=37
+2026-11-03 10:54:48 INFO  [dialer] call_placed customer_id=39 agent_id=1 attempt_id=14 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 10:55:26 INFO  [dialer] call_completed customer_id=39 attempt_id=14 outcome=NO_ANSWER duration_s=38
+2026-11-03 10:55:26 WARN  [dialer] retry_scheduled customer_id=39 attempt_id=14 retry_in_min=120
+2026-11-03 12:33:05 INFO  [dialer] call_placed customer_id=16 agent_id=1 attempt_id=15 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 12:33:32 INFO  [dialer] call_completed customer_id=16 attempt_id=15 outcome=NO_ANSWER duration_s=27
+2026-11-03 14:27:57 INFO  [dialer] call_placed customer_id=1 agent_id=4 attempt_id=16 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 14:28:35 INFO  [dialer] call_completed customer_id=1 attempt_id=16 outcome=SWITCHED_OFF duration_s=38
+2026-11-03 16:19:15 INFO  [dialer] call_placed customer_id=49 agent_id=1 attempt_id=17 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-03 16:20:21 INFO  [dialer] call_completed customer_id=49 attempt_id=17 outcome=CONNECTED duration_s=66
+2026-11-03 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=7 blocked=0
+2026-11-04 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-04 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-04 08:35:07 INFO  [dialer] call_placed customer_id=6 agent_id=1 attempt_id=18 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 08:35:45 INFO  [dialer] call_completed customer_id=6 attempt_id=18 outcome=NO_ANSWER duration_s=38
+2026-11-04 10:33:17 INFO  [dialer] call_placed customer_id=30 agent_id=3 attempt_id=19 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 10:34:17 INFO  [dialer] call_completed customer_id=30 attempt_id=19 outcome=CONNECTED duration_s=60
+2026-11-04 11:31:20 INFO  [dialer] call_placed customer_id=23 agent_id=5 attempt_id=20 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 11:31:47 INFO  [dialer] call_completed customer_id=23 attempt_id=20 outcome=NO_ANSWER duration_s=27
+2026-11-04 11:31:47 WARN  [dialer] retry_scheduled customer_id=23 attempt_id=20 retry_in_min=120
+2026-11-04 15:34:11 INFO  [dialer] call_placed customer_id=24 agent_id=5 attempt_id=21 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 15:34:35 INFO  [dialer] call_completed customer_id=24 attempt_id=21 outcome=SWITCHED_OFF duration_s=24
+2026-11-04 17:49:52 INFO  [dialer] call_placed customer_id=36 agent_id=3 attempt_id=22 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 17:52:55 INFO  [dialer] call_completed customer_id=36 attempt_id=22 outcome=CONNECTED duration_s=183
+2026-11-04 18:56:44 INFO  [dialer] call_placed customer_id=14 agent_id=3 attempt_id=23 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-04 19:00:53 INFO  [dialer] call_completed customer_id=14 attempt_id=23 outcome=CONNECTED duration_s=249
+2026-11-04 20:33:28 WARN  [dialer] call_blocked customer_id=4 agent_id=3 attempt_id=24 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:33 callback_requested=true preferred_callback_time=20:30
+2026-11-04 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=6 blocked=1
+2026-11-05 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-05 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-05 08:17:40 INFO  [dialer] call_placed customer_id=13 agent_id=1 attempt_id=25 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-05 08:18:04 INFO  [dialer] call_completed customer_id=13 attempt_id=25 outcome=NO_ANSWER duration_s=24
+2026-11-05 09:37:13 INFO  [dialer] call_placed customer_id=13 agent_id=5 attempt_id=26 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-05 09:37:51 INFO  [dialer] call_completed customer_id=13 attempt_id=26 outcome=SWITCHED_OFF duration_s=38
+2026-11-05 14:08:45 INFO  [dialer] call_placed customer_id=20 agent_id=2 attempt_id=27 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-05 14:11:57 INFO  [dialer] call_completed customer_id=20 attempt_id=27 outcome=CONNECTED duration_s=192
+2026-11-05 15:00:23 INFO  [dialer] call_placed customer_id=47 agent_id=2 attempt_id=28 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-05 15:01:00 INFO  [dialer] call_completed customer_id=47 attempt_id=28 outcome=NO_ANSWER duration_s=37
+2026-11-05 17:38:03 INFO  [dialer] call_placed customer_id=40 agent_id=5 attempt_id=29 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-05 17:38:28 INFO  [dialer] call_completed customer_id=40 attempt_id=29 outcome=NO_ANSWER duration_s=25
+2026-11-05 17:38:28 WARN  [dialer] retry_scheduled customer_id=40 attempt_id=29 retry_in_min=120
+2026-11-05 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-06 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-06 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-06 09:55:59 INFO  [dialer] call_placed customer_id=15 agent_id=2 attempt_id=30 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 09:56:37 INFO  [dialer] call_completed customer_id=15 attempt_id=30 outcome=SWITCHED_OFF duration_s=38
+2026-11-06 10:03:39 INFO  [dialer] call_placed customer_id=23 agent_id=1 attempt_id=31 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 10:04:19 INFO  [dialer] call_completed customer_id=23 attempt_id=31 outcome=BUSY duration_s=40
+2026-11-06 10:04:19 WARN  [dialer] retry_scheduled customer_id=23 attempt_id=31 retry_in_min=120
+2026-11-06 11:01:01 INFO  [dialer] call_placed customer_id=20 agent_id=3 attempt_id=32 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 11:01:24 INFO  [dialer] call_completed customer_id=20 attempt_id=32 outcome=BUSY duration_s=23
+2026-11-06 11:29:57 INFO  [dialer] call_placed customer_id=33 agent_id=2 attempt_id=33 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 11:30:19 INFO  [dialer] call_completed customer_id=33 attempt_id=33 outcome=NO_ANSWER duration_s=22
+2026-11-06 11:38:22 INFO  [dialer] call_placed customer_id=23 agent_id=1 attempt_id=34 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 11:44:13 INFO  [dialer] call_completed customer_id=23 attempt_id=34 outcome=CONNECTED duration_s=351
+2026-11-06 12:33:51 INFO  [dialer] call_placed customer_id=21 agent_id=5 attempt_id=35 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 12:34:17 INFO  [dialer] call_completed customer_id=21 attempt_id=35 outcome=SWITCHED_OFF duration_s=26
+2026-11-06 15:14:57 INFO  [dialer] call_placed customer_id=20 agent_id=2 attempt_id=36 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-06 15:15:32 INFO  [dialer] call_completed customer_id=20 attempt_id=36 outcome=SWITCHED_OFF duration_s=35
+2026-11-06 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=7 blocked=0
+2026-11-07 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-07 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-07 10:04:58 INFO  [dialer] call_placed customer_id=15 agent_id=5 attempt_id=37 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-07 10:05:39 INFO  [dialer] call_completed customer_id=15 attempt_id=37 outcome=SWITCHED_OFF duration_s=41
+2026-11-07 10:48:29 INFO  [dialer] call_placed customer_id=22 agent_id=5 attempt_id=38 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-07 10:49:06 INFO  [dialer] call_completed customer_id=22 attempt_id=38 outcome=NO_ANSWER duration_s=37
+2026-11-07 14:12:09 INFO  [dialer] call_placed customer_id=16 agent_id=2 attempt_id=39 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-07 14:12:39 INFO  [dialer] call_completed customer_id=16 attempt_id=39 outcome=NO_ANSWER duration_s=30
+2026-11-07 17:32:34 INFO  [dialer] call_placed customer_id=24 agent_id=3 attempt_id=40 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-07 17:33:08 INFO  [dialer] call_completed customer_id=24 attempt_id=40 outcome=BUSY duration_s=34
+2026-11-07 18:13:20 INFO  [dialer] call_placed customer_id=21 agent_id=2 attempt_id=41 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-07 18:13:47 INFO  [dialer] call_completed customer_id=21 attempt_id=41 outcome=SWITCHED_OFF duration_s=27
+2026-11-07 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-08 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-08 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-08 09:07:46 INFO  [dialer] call_placed customer_id=38 agent_id=3 attempt_id=42 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-08 09:09:53 INFO  [dialer] call_completed customer_id=38 attempt_id=42 outcome=CONNECTED duration_s=127
+2026-11-08 09:16:12 INFO  [dialer] call_placed customer_id=7 agent_id=5 attempt_id=43 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-08 09:16:54 INFO  [dialer] call_completed customer_id=7 attempt_id=43 outcome=BUSY duration_s=42
+2026-11-08 12:17:53 INFO  [dialer] call_placed customer_id=32 agent_id=5 attempt_id=44 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-08 12:18:15 INFO  [dialer] call_completed customer_id=32 attempt_id=44 outcome=NO_ANSWER duration_s=22
+2026-11-08 12:37:39 INFO  [dialer] call_placed customer_id=48 agent_id=5 attempt_id=45 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-08 12:38:15 INFO  [dialer] call_completed customer_id=48 attempt_id=45 outcome=SWITCHED_OFF duration_s=36
+2026-11-08 18:57:07 INFO  [dialer] call_placed customer_id=22 agent_id=3 attempt_id=46 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-08 18:57:42 INFO  [dialer] call_completed customer_id=22 attempt_id=46 outcome=BUSY duration_s=35
+2026-11-08 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-09 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-09 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-09 13:24:33 INFO  [dialer] call_placed customer_id=30 agent_id=1 attempt_id=47 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 13:31:21 INFO  [dialer] call_completed customer_id=30 attempt_id=47 outcome=CONNECTED duration_s=408
+2026-11-09 15:42:57 INFO  [dialer] call_placed customer_id=2 agent_id=3 attempt_id=48 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 15:43:31 INFO  [dialer] call_completed customer_id=2 attempt_id=48 outcome=NO_ANSWER duration_s=34
+2026-11-09 15:43:31 WARN  [dialer] retry_scheduled customer_id=2 attempt_id=48 retry_in_min=120
+2026-11-09 16:34:16 INFO  [dialer] call_placed customer_id=16 agent_id=4 attempt_id=49 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 16:35:28 INFO  [dialer] call_completed customer_id=16 attempt_id=49 outcome=CONNECTED duration_s=72
+2026-11-09 17:19:35 INFO  [dialer] call_placed customer_id=45 agent_id=3 attempt_id=50 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 17:19:58 INFO  [dialer] call_completed customer_id=45 attempt_id=50 outcome=NO_ANSWER duration_s=23
+2026-11-09 17:59:28 INFO  [dialer] call_placed customer_id=29 agent_id=2 attempt_id=51 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 18:01:27 INFO  [dialer] call_completed customer_id=29 attempt_id=51 outcome=CONNECTED duration_s=119
+2026-11-09 18:32:06 INFO  [dialer] call_placed customer_id=19 agent_id=1 attempt_id=52 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-09 18:32:50 INFO  [dialer] call_completed customer_id=19 attempt_id=52 outcome=NO_ANSWER duration_s=44
+2026-11-09 20:50:53 WARN  [dialer] call_blocked customer_id=3 agent_id=4 attempt_id=53 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:50
+2026-11-09 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=6 blocked=1
+2026-11-10 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-10 07:00:00 INFO  [dialer] queue_loaded queue_size=6
+2026-11-10 07:11:56 WARN  [dialer] call_blocked customer_id=39 agent_id=2 attempt_id=54 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=07:11
+2026-11-10 10:48:03 INFO  [dialer] call_placed customer_id=32 agent_id=2 attempt_id=55 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-10 10:48:38 INFO  [dialer] call_completed customer_id=32 attempt_id=55 outcome=SWITCHED_OFF duration_s=35
+2026-11-10 13:29:55 INFO  [dialer] call_placed customer_id=48 agent_id=1 attempt_id=56 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-10 13:30:28 INFO  [dialer] call_completed customer_id=48 attempt_id=56 outcome=NO_ANSWER duration_s=33
+2026-11-10 13:30:28 WARN  [dialer] retry_scheduled customer_id=48 attempt_id=56 retry_in_min=120
+2026-11-10 17:25:51 INFO  [dialer] call_placed customer_id=28 agent_id=1 attempt_id=57 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-10 17:32:08 INFO  [dialer] call_completed customer_id=28 attempt_id=57 outcome=CONNECTED duration_s=377
+2026-11-10 18:04:18 INFO  [dialer] call_placed customer_id=2 agent_id=1 attempt_id=58 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-10 18:05:32 INFO  [dialer] call_completed customer_id=2 attempt_id=58 outcome=CONNECTED duration_s=74
+2026-11-10 21:06:31 WARN  [dialer] call_blocked customer_id=23 agent_id=5 attempt_id=59 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=21:06 callback_requested=true preferred_callback_time=21:00
+2026-11-10 23:59:00 INFO  [dialer] daily_summary attempts=6 placed=4 blocked=2
+2026-11-11 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-11 07:00:00 INFO  [dialer] queue_loaded queue_size=10
+2026-11-11 10:11:06 INFO  [dialer] call_placed customer_id=40 agent_id=3 attempt_id=60 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 10:16:26 INFO  [dialer] call_completed customer_id=40 attempt_id=60 outcome=CONNECTED duration_s=320
+2026-11-11 11:13:50 INFO  [dialer] call_placed customer_id=47 agent_id=5 attempt_id=61 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 11:19:18 INFO  [dialer] call_completed customer_id=47 attempt_id=61 outcome=CONNECTED duration_s=328
+2026-11-11 12:33:34 INFO  [dialer] call_placed customer_id=40 agent_id=4 attempt_id=62 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 12:34:19 INFO  [dialer] call_completed customer_id=40 attempt_id=62 outcome=NO_ANSWER duration_s=45
+2026-11-11 12:52:35 INFO  [dialer] call_placed customer_id=5 agent_id=4 attempt_id=63 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 12:55:50 INFO  [dialer] call_completed customer_id=5 attempt_id=63 outcome=CONNECTED duration_s=195
+2026-11-11 15:00:02 INFO  [dialer] call_placed customer_id=10 agent_id=4 attempt_id=64 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 15:00:32 INFO  [dialer] call_completed customer_id=10 attempt_id=64 outcome=BUSY duration_s=30
+2026-11-11 16:50:56 INFO  [dialer] call_placed customer_id=22 agent_id=3 attempt_id=65 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 16:51:35 INFO  [dialer] call_completed customer_id=22 attempt_id=65 outcome=NO_ANSWER duration_s=39
+2026-11-11 18:00:48 INFO  [dialer] call_placed customer_id=21 agent_id=1 attempt_id=66 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-11 18:01:33 INFO  [dialer] call_completed customer_id=21 attempt_id=66 outcome=SWITCHED_OFF duration_s=45
+2026-11-11 19:30:41 WARN  [dialer] call_blocked customer_id=11 agent_id=4 attempt_id=67 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:30 callback_requested=true preferred_callback_time=19:30
+2026-11-11 19:32:42 WARN  [dialer] call_blocked customer_id=11 agent_id=1 attempt_id=68 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:32 callback_requested=true preferred_callback_time=19:30
+2026-11-11 20:31:05 WARN  [dialer] call_blocked customer_id=4 agent_id=2 attempt_id=69 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:31 callback_requested=true preferred_callback_time=20:30
+2026-11-11 23:59:00 INFO  [dialer] daily_summary attempts=10 placed=7 blocked=3
+2026-11-12 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-12 07:00:00 INFO  [dialer] queue_loaded queue_size=6
+2026-11-12 08:58:56 INFO  [dialer] call_placed customer_id=40 agent_id=3 attempt_id=70 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-12 09:03:24 INFO  [dialer] call_completed customer_id=40 attempt_id=70 outcome=CONNECTED duration_s=268
+2026-11-12 11:03:05 INFO  [dialer] call_placed customer_id=11 agent_id=4 attempt_id=71 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-12 11:03:27 INFO  [dialer] call_completed customer_id=11 attempt_id=71 outcome=SWITCHED_OFF duration_s=22
+2026-11-12 11:24:13 INFO  [dialer] call_placed customer_id=3 agent_id=2 attempt_id=72 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-12 11:25:35 INFO  [dialer] call_completed customer_id=3 attempt_id=72 outcome=CONNECTED duration_s=82
+2026-11-12 14:13:36 INFO  [dialer] call_placed customer_id=15 agent_id=1 attempt_id=73 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-12 14:14:04 INFO  [dialer] call_completed customer_id=15 attempt_id=73 outcome=NO_ANSWER duration_s=28
+2026-11-12 18:19:20 INFO  [dialer] call_placed customer_id=47 agent_id=4 attempt_id=74 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-12 18:20:01 INFO  [dialer] call_completed customer_id=47 attempt_id=74 outcome=NO_ANSWER duration_s=41
+2026-11-12 18:20:01 WARN  [dialer] retry_scheduled customer_id=47 attempt_id=74 retry_in_min=120
+2026-11-12 19:32:22 WARN  [dialer] call_blocked customer_id=11 agent_id=4 attempt_id=75 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:32 callback_requested=true preferred_callback_time=19:30
+2026-11-12 23:59:00 INFO  [dialer] daily_summary attempts=6 placed=5 blocked=1
+2026-11-13 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-13 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-13 08:08:55 INFO  [dialer] call_placed customer_id=12 agent_id=2 attempt_id=76 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 08:15:44 INFO  [dialer] call_completed customer_id=12 attempt_id=76 outcome=CONNECTED duration_s=409
+2026-11-13 10:04:17 INFO  [dialer] call_placed customer_id=14 agent_id=1 attempt_id=77 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 10:10:51 INFO  [dialer] call_completed customer_id=14 attempt_id=77 outcome=CONNECTED duration_s=394
+2026-11-13 10:34:56 INFO  [dialer] call_placed customer_id=29 agent_id=5 attempt_id=78 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 10:38:09 INFO  [dialer] call_completed customer_id=29 attempt_id=78 outcome=CONNECTED duration_s=193
+2026-11-13 13:42:08 INFO  [dialer] call_placed customer_id=45 agent_id=3 attempt_id=79 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 13:42:48 INFO  [dialer] call_completed customer_id=45 attempt_id=79 outcome=SWITCHED_OFF duration_s=40
+2026-11-13 14:44:04 INFO  [dialer] call_placed customer_id=45 agent_id=2 attempt_id=80 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 14:44:42 INFO  [dialer] call_completed customer_id=45 attempt_id=80 outcome=NO_ANSWER duration_s=38
+2026-11-13 18:47:49 INFO  [dialer] call_placed customer_id=2 agent_id=3 attempt_id=81 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-13 18:52:12 INFO  [dialer] call_completed customer_id=2 attempt_id=81 outcome=CONNECTED duration_s=263
+2026-11-13 20:30:13 WARN  [dialer] call_blocked customer_id=32 agent_id=5 attempt_id=82 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:30 callback_requested=true preferred_callback_time=20:30
+2026-11-13 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=6 blocked=1
+2026-11-14 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-14 07:00:00 INFO  [dialer] queue_loaded queue_size=11
+2026-11-14 08:50:26 INFO  [dialer] call_placed customer_id=25 agent_id=3 attempt_id=83 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 08:50:55 INFO  [dialer] call_completed customer_id=25 attempt_id=83 outcome=SWITCHED_OFF duration_s=29
+2026-11-14 10:59:58 INFO  [dialer] call_placed customer_id=3 agent_id=2 attempt_id=84 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 11:00:40 INFO  [dialer] call_completed customer_id=3 attempt_id=84 outcome=BUSY duration_s=42
+2026-11-14 13:52:01 INFO  [dialer] call_placed customer_id=36 agent_id=5 attempt_id=85 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 13:52:42 INFO  [dialer] call_completed customer_id=36 attempt_id=85 outcome=BUSY duration_s=41
+2026-11-14 14:59:08 INFO  [dialer] call_placed customer_id=32 agent_id=4 attempt_id=86 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 14:59:42 INFO  [dialer] call_completed customer_id=32 attempt_id=86 outcome=SWITCHED_OFF duration_s=34
+2026-11-14 15:36:44 INFO  [dialer] call_placed customer_id=7 agent_id=4 attempt_id=87 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 15:37:15 INFO  [dialer] call_completed customer_id=7 attempt_id=87 outcome=SWITCHED_OFF duration_s=31
+2026-11-14 17:35:55 INFO  [dialer] call_placed customer_id=45 agent_id=2 attempt_id=88 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 17:37:56 INFO  [dialer] call_completed customer_id=45 attempt_id=88 outcome=CONNECTED duration_s=121
+2026-11-14 18:53:29 INFO  [dialer] call_placed customer_id=33 agent_id=4 attempt_id=89 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-14 18:54:08 INFO  [dialer] call_completed customer_id=33 attempt_id=89 outcome=NO_ANSWER duration_s=39
+2026-11-14 18:54:08 WARN  [dialer] retry_scheduled customer_id=33 attempt_id=89 retry_in_min=120
+2026-11-14 19:00:15 WARN  [dialer] call_blocked customer_id=13 agent_id=3 attempt_id=90 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:00
+2026-11-14 20:06:30 WARN  [dialer] call_blocked customer_id=17 agent_id=5 attempt_id=91 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:06 callback_requested=true preferred_callback_time=20:00
+2026-11-14 20:37:10 WARN  [dialer] call_blocked customer_id=32 agent_id=1 attempt_id=92 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:37 callback_requested=true preferred_callback_time=20:30
+2026-11-14 21:00:53 WARN  [dialer] call_blocked customer_id=23 agent_id=1 attempt_id=93 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=21:00 callback_requested=true preferred_callback_time=21:00
+2026-11-14 23:59:00 INFO  [dialer] daily_summary attempts=11 placed=7 blocked=4
+2026-11-15 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-15 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-15 11:29:08 INFO  [dialer] call_placed customer_id=17 agent_id=5 attempt_id=94 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 11:29:29 INFO  [dialer] call_completed customer_id=17 attempt_id=94 outcome=BUSY duration_s=21
+2026-11-15 11:29:29 WARN  [dialer] retry_scheduled customer_id=17 attempt_id=94 retry_in_min=120
+2026-11-15 11:46:09 INFO  [dialer] call_placed customer_id=23 agent_id=1 attempt_id=95 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 11:49:11 INFO  [dialer] call_completed customer_id=23 attempt_id=95 outcome=CONNECTED duration_s=182
+2026-11-15 13:01:39 INFO  [dialer] call_placed customer_id=22 agent_id=2 attempt_id=96 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 13:03:20 INFO  [dialer] call_completed customer_id=22 attempt_id=96 outcome=CONNECTED duration_s=101
+2026-11-15 14:03:57 INFO  [dialer] call_placed customer_id=6 agent_id=3 attempt_id=97 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 14:04:40 INFO  [dialer] call_completed customer_id=6 attempt_id=97 outcome=SWITCHED_OFF duration_s=43
+2026-11-15 15:17:19 INFO  [dialer] call_placed customer_id=13 agent_id=4 attempt_id=98 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 15:17:46 INFO  [dialer] call_completed customer_id=13 attempt_id=98 outcome=NO_ANSWER duration_s=27
+2026-11-15 15:36:59 INFO  [dialer] call_placed customer_id=23 agent_id=2 attempt_id=99 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 15:37:34 INFO  [dialer] call_completed customer_id=23 attempt_id=99 outcome=NO_ANSWER duration_s=35
+2026-11-15 15:37:34 WARN  [dialer] retry_scheduled customer_id=23 attempt_id=99 retry_in_min=120
+2026-11-15 16:58:56 INFO  [dialer] call_placed customer_id=36 agent_id=2 attempt_id=100 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-15 16:59:30 INFO  [dialer] call_completed customer_id=36 attempt_id=100 outcome=NO_ANSWER duration_s=34
+2026-11-15 20:37:12 WARN  [dialer] call_blocked customer_id=4 agent_id=3 attempt_id=101 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:37 callback_requested=true preferred_callback_time=20:30
+2026-11-15 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=7 blocked=1
+2026-11-16 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-16 07:00:00 INFO  [dialer] queue_loaded queue_size=6
+2026-11-16 10:27:39 INFO  [dialer] call_placed customer_id=15 agent_id=3 attempt_id=102 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-16 10:28:07 INFO  [dialer] call_completed customer_id=15 attempt_id=102 outcome=NO_ANSWER duration_s=28
+2026-11-16 11:22:54 INFO  [dialer] call_placed customer_id=50 agent_id=5 attempt_id=103 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-16 11:23:27 INFO  [dialer] call_completed customer_id=50 attempt_id=103 outcome=NO_ANSWER duration_s=33
+2026-11-16 11:31:14 INFO  [dialer] call_placed customer_id=5 agent_id=1 attempt_id=104 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-16 11:31:42 INFO  [dialer] call_completed customer_id=5 attempt_id=104 outcome=BUSY duration_s=28
+2026-11-16 18:49:08 INFO  [dialer] call_placed customer_id=18 agent_id=5 attempt_id=105 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-16 18:49:39 INFO  [dialer] call_completed customer_id=18 attempt_id=105 outcome=NO_ANSWER duration_s=31
+2026-11-16 18:55:39 INFO  [dialer] call_placed customer_id=36 agent_id=3 attempt_id=106 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-16 18:56:11 INFO  [dialer] call_completed customer_id=36 attempt_id=106 outcome=NO_ANSWER duration_s=32
+2026-11-16 20:31:11 WARN  [dialer] call_blocked customer_id=12 agent_id=4 attempt_id=107 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:31
+2026-11-16 23:59:00 INFO  [dialer] daily_summary attempts=6 placed=5 blocked=1
+2026-11-17 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-17 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-17 12:39:05 INFO  [dialer] call_placed customer_id=5 agent_id=5 attempt_id=108 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 12:40:57 INFO  [dialer] call_completed customer_id=5 attempt_id=108 outcome=CONNECTED duration_s=112
+2026-11-17 14:13:36 INFO  [dialer] call_placed customer_id=27 agent_id=5 attempt_id=109 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 14:14:53 INFO  [dialer] call_completed customer_id=27 attempt_id=109 outcome=CONNECTED duration_s=77
+2026-11-17 16:58:58 INFO  [dialer] call_placed customer_id=41 agent_id=4 attempt_id=110 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 16:59:23 INFO  [dialer] call_completed customer_id=41 attempt_id=110 outcome=SWITCHED_OFF duration_s=25
+2026-11-17 17:06:05 INFO  [dialer] call_placed customer_id=22 agent_id=2 attempt_id=111 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 17:07:57 INFO  [dialer] call_completed customer_id=22 attempt_id=111 outcome=CONNECTED duration_s=112
+2026-11-17 17:39:40 INFO  [dialer] call_placed customer_id=24 agent_id=5 attempt_id=112 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 17:40:07 INFO  [dialer] call_completed customer_id=24 attempt_id=112 outcome=NO_ANSWER duration_s=27
+2026-11-17 18:35:28 INFO  [dialer] call_placed customer_id=37 agent_id=2 attempt_id=113 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-17 18:36:09 INFO  [dialer] call_completed customer_id=37 attempt_id=113 outcome=CONNECTED duration_s=41
+2026-11-17 19:49:22 WARN  [dialer] call_blocked customer_id=45 agent_id=3 attempt_id=114 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:49 callback_requested=true preferred_callback_time=19:45
+2026-11-17 21:07:23 WARN  [dialer] call_blocked customer_id=23 agent_id=1 attempt_id=115 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=21:07 callback_requested=true preferred_callback_time=21:00
+2026-11-17 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=6 blocked=2
+2026-11-18 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-18 07:00:00 INFO  [dialer] queue_loaded queue_size=9
+2026-11-18 10:59:09 INFO  [dialer] call_placed customer_id=28 agent_id=2 attempt_id=116 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 10:59:44 INFO  [dialer] call_completed customer_id=28 attempt_id=116 outcome=NO_ANSWER duration_s=35
+2026-11-18 11:52:08 INFO  [dialer] call_placed customer_id=4 agent_id=1 attempt_id=117 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 11:52:33 INFO  [dialer] call_completed customer_id=4 attempt_id=117 outcome=NO_ANSWER duration_s=25
+2026-11-18 11:52:33 WARN  [dialer] retry_scheduled customer_id=4 attempt_id=117 retry_in_min=120
+2026-11-18 14:24:45 INFO  [dialer] call_placed customer_id=28 agent_id=4 attempt_id=118 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 14:25:22 INFO  [dialer] call_completed customer_id=28 attempt_id=118 outcome=CONNECTED duration_s=37
+2026-11-18 15:58:20 INFO  [dialer] call_placed customer_id=36 agent_id=1 attempt_id=119 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 15:58:44 INFO  [dialer] call_completed customer_id=36 attempt_id=119 outcome=BUSY duration_s=24
+2026-11-18 16:04:31 INFO  [dialer] call_placed customer_id=10 agent_id=2 attempt_id=120 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 16:05:02 INFO  [dialer] call_completed customer_id=10 attempt_id=120 outcome=BUSY duration_s=31
+2026-11-18 18:17:05 INFO  [dialer] call_placed customer_id=2 agent_id=2 attempt_id=121 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-18 18:17:35 INFO  [dialer] call_completed customer_id=2 attempt_id=121 outcome=NO_ANSWER duration_s=30
+2026-11-18 19:49:12 WARN  [dialer] call_blocked customer_id=8 agent_id=5 attempt_id=122 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:49
+2026-11-18 20:02:49 WARN  [dialer] call_blocked customer_id=17 agent_id=3 attempt_id=123 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:02 callback_requested=true preferred_callback_time=20:00
+2026-11-18 20:34:07 WARN  [dialer] call_blocked customer_id=32 agent_id=4 attempt_id=124 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:34 callback_requested=true preferred_callback_time=20:30
+2026-11-18 23:59:00 INFO  [dialer] daily_summary attempts=9 placed=6 blocked=3
+2026-11-19 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-19 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-19 11:32:58 INFO  [dialer] call_placed customer_id=10 agent_id=4 attempt_id=125 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-19 11:33:40 INFO  [dialer] call_completed customer_id=10 attempt_id=125 outcome=NO_ANSWER duration_s=42
+2026-11-19 14:42:51 INFO  [dialer] call_placed customer_id=48 agent_id=2 attempt_id=126 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-19 14:48:42 INFO  [dialer] call_completed customer_id=48 attempt_id=126 outcome=CONNECTED duration_s=351
+2026-11-19 16:26:16 INFO  [dialer] call_placed customer_id=6 agent_id=2 attempt_id=127 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-19 16:26:56 INFO  [dialer] call_completed customer_id=6 attempt_id=127 outcome=SWITCHED_OFF duration_s=40
+2026-11-19 17:08:14 INFO  [dialer] call_placed customer_id=24 agent_id=3 attempt_id=128 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-19 17:08:55 INFO  [dialer] call_completed customer_id=24 attempt_id=128 outcome=NO_ANSWER duration_s=41
+2026-11-19 19:06:07 WARN  [dialer] call_blocked customer_id=13 agent_id=5 attempt_id=129 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:06
+2026-11-19 20:02:56 WARN  [dialer] call_blocked customer_id=17 agent_id=1 attempt_id=130 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=20:02 callback_requested=true preferred_callback_time=20:00
+2026-11-19 21:30:34 WARN  [dialer] call_blocked customer_id=6 agent_id=3 attempt_id=131 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=21:30
+2026-11-19 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=4 blocked=3
+2026-11-20 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-20 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-20 09:12:21 INFO  [dialer] call_placed customer_id=14 agent_id=3 attempt_id=132 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 09:12:55 INFO  [dialer] call_completed customer_id=14 attempt_id=132 outcome=NO_ANSWER duration_s=34
+2026-11-20 11:16:21 INFO  [dialer] call_placed customer_id=33 agent_id=2 attempt_id=133 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 11:22:44 INFO  [dialer] call_completed customer_id=33 attempt_id=133 outcome=CONNECTED duration_s=383
+2026-11-20 12:54:21 INFO  [dialer] call_placed customer_id=44 agent_id=2 attempt_id=134 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 12:55:06 INFO  [dialer] call_completed customer_id=44 attempt_id=134 outcome=NO_ANSWER duration_s=45
+2026-11-20 14:09:16 INFO  [dialer] call_placed customer_id=27 agent_id=2 attempt_id=135 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 14:09:48 INFO  [dialer] call_completed customer_id=27 attempt_id=135 outcome=NO_ANSWER duration_s=32
+2026-11-20 14:11:02 INFO  [dialer] call_placed customer_id=39 agent_id=3 attempt_id=136 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 14:11:25 INFO  [dialer] call_completed customer_id=39 attempt_id=136 outcome=NO_ANSWER duration_s=23
+2026-11-20 14:40:03 INFO  [dialer] call_placed customer_id=2 agent_id=3 attempt_id=137 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-20 14:40:35 INFO  [dialer] call_completed customer_id=2 attempt_id=137 outcome=NO_ANSWER duration_s=32
+2026-11-20 14:40:35 WARN  [dialer] retry_scheduled customer_id=2 attempt_id=137 retry_in_min=120
+2026-11-20 19:42:15 WARN  [dialer] call_blocked customer_id=45 agent_id=3 attempt_id=138 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:42 callback_requested=true preferred_callback_time=19:45
+2026-11-20 21:16:20 WARN  [dialer] call_blocked customer_id=48 agent_id=3 attempt_id=139 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=21:16
+2026-11-20 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=6 blocked=2
+2026-11-21 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-21 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-21 08:20:37 INFO  [dialer] call_placed customer_id=5 agent_id=1 attempt_id=140 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 08:21:46 INFO  [dialer] call_completed customer_id=5 attempt_id=140 outcome=CONNECTED duration_s=69
+2026-11-21 09:50:24 INFO  [dialer] call_placed customer_id=24 agent_id=3 attempt_id=141 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 09:50:50 INFO  [dialer] call_completed customer_id=24 attempt_id=141 outcome=SWITCHED_OFF duration_s=26
+2026-11-21 10:24:50 INFO  [dialer] call_placed customer_id=30 agent_id=4 attempt_id=142 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 10:25:24 INFO  [dialer] call_completed customer_id=30 attempt_id=142 outcome=SWITCHED_OFF duration_s=34
+2026-11-21 14:06:09 INFO  [dialer] call_placed customer_id=45 agent_id=1 attempt_id=143 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 14:06:34 INFO  [dialer] call_completed customer_id=45 attempt_id=143 outcome=SWITCHED_OFF duration_s=25
+2026-11-21 14:11:02 INFO  [dialer] call_placed customer_id=34 agent_id=3 attempt_id=144 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 14:11:25 INFO  [dialer] call_completed customer_id=34 attempt_id=144 outcome=SWITCHED_OFF duration_s=23
+2026-11-21 17:41:11 INFO  [dialer] call_placed customer_id=32 agent_id=4 attempt_id=145 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-21 17:41:41 INFO  [dialer] call_completed customer_id=32 attempt_id=145 outcome=NO_ANSWER duration_s=30
+2026-11-21 19:48:10 WARN  [dialer] call_blocked customer_id=45 agent_id=5 attempt_id=146 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:48 callback_requested=true preferred_callback_time=19:45
+2026-11-21 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=6 blocked=1
+2026-11-22 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-22 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-22 08:39:35 INFO  [dialer] call_placed customer_id=44 agent_id=3 attempt_id=147 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 08:39:58 INFO  [dialer] call_completed customer_id=44 attempt_id=147 outcome=SWITCHED_OFF duration_s=23
+2026-11-22 10:29:02 INFO  [dialer] call_placed customer_id=45 agent_id=1 attempt_id=148 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 10:29:37 INFO  [dialer] call_completed customer_id=45 attempt_id=148 outcome=CONNECTED duration_s=35
+2026-11-22 10:36:45 INFO  [dialer] call_placed customer_id=48 agent_id=1 attempt_id=149 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 10:37:23 INFO  [dialer] call_completed customer_id=48 attempt_id=149 outcome=SWITCHED_OFF duration_s=38
+2026-11-22 10:39:46 INFO  [dialer] call_placed customer_id=24 agent_id=3 attempt_id=150 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 10:41:38 INFO  [dialer] call_completed customer_id=24 attempt_id=150 outcome=CONNECTED duration_s=112
+2026-11-22 11:51:56 INFO  [dialer] call_placed customer_id=47 agent_id=1 attempt_id=151 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 11:57:05 INFO  [dialer] call_completed customer_id=47 attempt_id=151 outcome=CONNECTED duration_s=309
+2026-11-22 15:53:43 INFO  [dialer] call_placed customer_id=21 agent_id=3 attempt_id=152 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 15:54:06 INFO  [dialer] call_completed customer_id=21 attempt_id=152 outcome=BUSY duration_s=23
+2026-11-22 17:22:51 INFO  [dialer] call_placed customer_id=25 agent_id=2 attempt_id=153 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-22 17:28:40 INFO  [dialer] call_completed customer_id=25 attempt_id=153 outcome=CONNECTED duration_s=349
+2026-11-22 19:40:37 WARN  [dialer] call_blocked customer_id=46 agent_id=2 attempt_id=154 reason=BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001 local_time=19:40
+2026-11-22 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=7 blocked=1
+2026-11-23 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-23 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-23 09:40:22 INFO  [dialer] call_placed customer_id=13 agent_id=1 attempt_id=155 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-23 09:41:10 INFO  [dialer] call_completed customer_id=13 attempt_id=155 outcome=CONNECTED duration_s=48
+2026-11-23 10:13:56 INFO  [dialer] call_placed customer_id=29 agent_id=4 attempt_id=156 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-23 10:14:18 INFO  [dialer] call_completed customer_id=29 attempt_id=156 outcome=NO_ANSWER duration_s=22
+2026-11-23 10:58:44 INFO  [dialer] call_placed customer_id=42 agent_id=1 attempt_id=157 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-23 10:59:23 INFO  [dialer] call_completed customer_id=42 attempt_id=157 outcome=NO_ANSWER duration_s=39
+2026-11-23 15:55:10 INFO  [dialer] call_placed customer_id=43 agent_id=2 attempt_id=158 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-23 15:55:50 INFO  [dialer] call_completed customer_id=43 attempt_id=158 outcome=BUSY duration_s=40
+2026-11-23 15:55:50 WARN  [dialer] retry_scheduled customer_id=43 attempt_id=158 retry_in_min=120
+2026-11-23 16:41:46 INFO  [dialer] call_placed customer_id=8 agent_id=2 attempt_id=159 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-23 16:42:17 INFO  [dialer] call_completed customer_id=8 attempt_id=159 outcome=SWITCHED_OFF duration_s=31
+2026-11-23 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-24 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-24 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-24 10:16:27 INFO  [dialer] call_placed customer_id=8 agent_id=5 attempt_id=160 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 10:22:10 INFO  [dialer] call_completed customer_id=8 attempt_id=160 outcome=CONNECTED duration_s=343
+2026-11-24 11:54:09 INFO  [dialer] call_placed customer_id=18 agent_id=1 attempt_id=161 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 11:54:40 INFO  [dialer] call_completed customer_id=18 attempt_id=161 outcome=BUSY duration_s=31
+2026-11-24 13:10:52 INFO  [dialer] call_placed customer_id=7 agent_id=1 attempt_id=162 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 13:11:15 INFO  [dialer] call_completed customer_id=7 attempt_id=162 outcome=NO_ANSWER duration_s=23
+2026-11-24 15:17:33 INFO  [dialer] call_placed customer_id=22 agent_id=5 attempt_id=163 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 15:22:06 INFO  [dialer] call_completed customer_id=22 attempt_id=163 outcome=CONNECTED duration_s=273
+2026-11-24 15:33:55 INFO  [dialer] call_placed customer_id=45 agent_id=3 attempt_id=164 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 15:34:30 INFO  [dialer] call_completed customer_id=45 attempt_id=164 outcome=NO_ANSWER duration_s=35
+2026-11-24 15:42:56 INFO  [dialer] call_placed customer_id=43 agent_id=1 attempt_id=165 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 15:44:14 INFO  [dialer] call_completed customer_id=43 attempt_id=165 outcome=CONNECTED duration_s=78
+2026-11-24 16:39:37 INFO  [dialer] call_placed customer_id=33 agent_id=2 attempt_id=166 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 16:40:01 INFO  [dialer] call_completed customer_id=33 attempt_id=166 outcome=NO_ANSWER duration_s=24
+2026-11-24 16:40:01 WARN  [dialer] retry_scheduled customer_id=33 attempt_id=166 retry_in_min=120
+2026-11-24 18:35:24 INFO  [dialer] call_placed customer_id=41 agent_id=2 attempt_id=167 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-24 18:35:54 INFO  [dialer] call_completed customer_id=41 attempt_id=167 outcome=NO_ANSWER duration_s=30
+2026-11-24 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=8 blocked=0
+2026-11-25 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-25 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-25 11:28:21 INFO  [dialer] call_placed customer_id=29 agent_id=5 attempt_id=168 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 11:28:56 INFO  [dialer] call_completed customer_id=29 attempt_id=168 outcome=BUSY duration_s=35
+2026-11-25 12:31:22 INFO  [dialer] call_placed customer_id=20 agent_id=1 attempt_id=169 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 12:33:19 INFO  [dialer] call_completed customer_id=20 attempt_id=169 outcome=CONNECTED duration_s=117
+2026-11-25 14:29:58 INFO  [dialer] call_placed customer_id=48 agent_id=1 attempt_id=170 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 14:34:57 INFO  [dialer] call_completed customer_id=48 attempt_id=170 outcome=CONNECTED duration_s=299
+2026-11-25 15:57:43 INFO  [dialer] call_placed customer_id=50 agent_id=2 attempt_id=171 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 15:58:03 INFO  [dialer] call_completed customer_id=50 attempt_id=171 outcome=NO_ANSWER duration_s=20
+2026-11-25 15:58:03 WARN  [dialer] retry_scheduled customer_id=50 attempt_id=171 retry_in_min=120
+2026-11-25 16:32:57 INFO  [dialer] call_placed customer_id=13 agent_id=5 attempt_id=172 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 16:38:02 INFO  [dialer] call_completed customer_id=13 attempt_id=172 outcome=CONNECTED duration_s=305
+2026-11-25 17:46:43 INFO  [dialer] call_placed customer_id=27 agent_id=5 attempt_id=173 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 17:50:23 INFO  [dialer] call_completed customer_id=27 attempt_id=173 outcome=CONNECTED duration_s=220
+2026-11-25 17:52:31 INFO  [dialer] call_placed customer_id=23 agent_id=2 attempt_id=174 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 17:52:55 INFO  [dialer] call_completed customer_id=23 attempt_id=174 outcome=SWITCHED_OFF duration_s=24
+2026-11-25 18:53:53 INFO  [dialer] call_placed customer_id=36 agent_id=4 attempt_id=175 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-25 19:00:21 INFO  [dialer] call_completed customer_id=36 attempt_id=175 outcome=CONNECTED duration_s=388
+2026-11-25 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=8 blocked=0
+2026-11-26 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-26 07:00:00 INFO  [dialer] queue_loaded queue_size=7
+2026-11-26 09:39:01 INFO  [dialer] call_placed customer_id=12 agent_id=4 attempt_id=176 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 09:44:14 INFO  [dialer] call_completed customer_id=12 attempt_id=176 outcome=CONNECTED duration_s=313
+2026-11-26 10:43:06 INFO  [dialer] call_placed customer_id=39 agent_id=4 attempt_id=177 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 10:43:26 INFO  [dialer] call_completed customer_id=39 attempt_id=177 outcome=NO_ANSWER duration_s=20
+2026-11-26 11:08:42 INFO  [dialer] call_placed customer_id=15 agent_id=5 attempt_id=178 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 11:11:49 INFO  [dialer] call_completed customer_id=15 attempt_id=178 outcome=CONNECTED duration_s=187
+2026-11-26 11:50:47 INFO  [dialer] call_placed customer_id=6 agent_id=3 attempt_id=179 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 11:51:27 INFO  [dialer] call_completed customer_id=6 attempt_id=179 outcome=BUSY duration_s=40
+2026-11-26 11:53:25 INFO  [dialer] call_placed customer_id=46 agent_id=5 attempt_id=180 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 11:59:56 INFO  [dialer] call_completed customer_id=46 attempt_id=180 outcome=CONNECTED duration_s=391
+2026-11-26 12:56:51 INFO  [dialer] call_placed customer_id=30 agent_id=1 attempt_id=181 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 12:57:19 INFO  [dialer] call_completed customer_id=30 attempt_id=181 outcome=NO_ANSWER duration_s=28
+2026-11-26 17:42:47 INFO  [dialer] call_placed customer_id=24 agent_id=1 attempt_id=182 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-26 17:43:12 INFO  [dialer] call_completed customer_id=24 attempt_id=182 outcome=SWITCHED_OFF duration_s=25
+2026-11-26 23:59:00 INFO  [dialer] daily_summary attempts=7 placed=7 blocked=0
+2026-11-27 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-27 07:00:00 INFO  [dialer] queue_loaded queue_size=6
+2026-11-27 08:21:21 INFO  [dialer] call_placed customer_id=9 agent_id=3 attempt_id=183 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 08:24:58 INFO  [dialer] call_completed customer_id=9 attempt_id=183 outcome=CONNECTED duration_s=217
+2026-11-27 10:31:22 INFO  [dialer] call_placed customer_id=45 agent_id=1 attempt_id=184 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 10:33:51 INFO  [dialer] call_completed customer_id=45 attempt_id=184 outcome=CONNECTED duration_s=149
+2026-11-27 14:23:33 INFO  [dialer] call_placed customer_id=21 agent_id=4 attempt_id=185 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 14:28:40 INFO  [dialer] call_completed customer_id=21 attempt_id=185 outcome=CONNECTED duration_s=307
+2026-11-27 16:45:45 INFO  [dialer] call_placed customer_id=41 agent_id=3 attempt_id=186 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 16:50:57 INFO  [dialer] call_completed customer_id=41 attempt_id=186 outcome=CONNECTED duration_s=312
+2026-11-27 17:54:34 INFO  [dialer] call_placed customer_id=26 agent_id=5 attempt_id=187 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 17:55:18 INFO  [dialer] call_completed customer_id=26 attempt_id=187 outcome=NO_ANSWER duration_s=44
+2026-11-27 18:03:21 INFO  [dialer] call_placed customer_id=21 agent_id=2 attempt_id=188 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-27 18:04:01 INFO  [dialer] call_completed customer_id=21 attempt_id=188 outcome=BUSY duration_s=40
+2026-11-27 18:04:01 WARN  [dialer] retry_scheduled customer_id=21 attempt_id=188 retry_in_min=120
+2026-11-27 23:59:00 INFO  [dialer] daily_summary attempts=6 placed=6 blocked=0
+2026-11-28 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-28 07:00:00 INFO  [dialer] queue_loaded queue_size=5
+2026-11-28 13:44:23 INFO  [dialer] call_placed customer_id=3 agent_id=2 attempt_id=189 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-28 13:46:37 INFO  [dialer] call_completed customer_id=3 attempt_id=189 outcome=CONNECTED duration_s=134
+2026-11-28 13:52:55 INFO  [dialer] call_placed customer_id=45 agent_id=1 attempt_id=190 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-28 13:53:40 INFO  [dialer] call_completed customer_id=45 attempt_id=190 outcome=NO_ANSWER duration_s=45
+2026-11-28 13:53:40 WARN  [dialer] retry_scheduled customer_id=45 attempt_id=190 retry_in_min=120
+2026-11-28 14:55:52 INFO  [dialer] call_placed customer_id=24 agent_id=2 attempt_id=191 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-28 14:59:52 INFO  [dialer] call_completed customer_id=24 attempt_id=191 outcome=CONNECTED duration_s=240
+2026-11-28 15:44:55 INFO  [dialer] call_placed customer_id=22 agent_id=2 attempt_id=192 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-28 15:51:48 INFO  [dialer] call_completed customer_id=22 attempt_id=192 outcome=CONNECTED duration_s=413
+2026-11-28 18:11:28 INFO  [dialer] call_placed customer_id=24 agent_id=2 attempt_id=193 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-28 18:12:13 INFO  [dialer] call_completed customer_id=24 attempt_id=193 outcome=NO_ANSWER duration_s=45
+2026-11-28 18:12:13 WARN  [dialer] retry_scheduled customer_id=24 attempt_id=193 retry_in_min=120
+2026-11-28 23:59:00 INFO  [dialer] daily_summary attempts=5 placed=5 blocked=0
+2026-11-29 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-29 07:00:00 INFO  [dialer] queue_loaded queue_size=6
+2026-11-29 10:40:34 INFO  [dialer] call_placed customer_id=47 agent_id=4 attempt_id=194 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 10:41:10 INFO  [dialer] call_completed customer_id=47 attempt_id=194 outcome=NO_ANSWER duration_s=36
+2026-11-29 10:48:39 INFO  [dialer] call_placed customer_id=23 agent_id=4 attempt_id=195 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 10:49:22 INFO  [dialer] call_completed customer_id=23 attempt_id=195 outcome=NO_ANSWER duration_s=43
+2026-11-29 10:49:22 WARN  [dialer] retry_scheduled customer_id=23 attempt_id=195 retry_in_min=120
+2026-11-29 11:00:50 INFO  [dialer] call_placed customer_id=21 agent_id=5 attempt_id=196 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 11:01:39 INFO  [dialer] call_completed customer_id=21 attempt_id=196 outcome=CONNECTED duration_s=49
+2026-11-29 15:40:57 INFO  [dialer] call_placed customer_id=21 agent_id=5 attempt_id=197 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 15:41:42 INFO  [dialer] call_completed customer_id=21 attempt_id=197 outcome=SWITCHED_OFF duration_s=45
+2026-11-29 16:44:44 INFO  [dialer] call_placed customer_id=40 agent_id=1 attempt_id=198 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 16:45:12 INFO  [dialer] call_completed customer_id=40 attempt_id=198 outcome=NO_ANSWER duration_s=28
+2026-11-29 18:42:04 INFO  [dialer] call_placed customer_id=39 agent_id=2 attempt_id=199 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-29 18:42:30 INFO  [dialer] call_completed customer_id=39 attempt_id=199 outcome=NO_ANSWER duration_s=26
+2026-11-29 23:59:00 INFO  [dialer] daily_summary attempts=6 placed=6 blocked=0
+2026-11-30 07:00:00 INFO  [dialer] service_started version=3.4.1 calling_window=08:00-19:00 tz=Asia/Kolkata
+2026-11-30 07:00:00 INFO  [dialer] queue_loaded queue_size=8
+2026-11-30 08:42:24 INFO  [dialer] call_placed customer_id=41 agent_id=3 attempt_id=200 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 08:45:55 INFO  [dialer] call_completed customer_id=41 attempt_id=200 outcome=CONNECTED duration_s=211
+2026-11-30 11:30:54 INFO  [dialer] call_placed customer_id=35 agent_id=1 attempt_id=201 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 11:35:17 INFO  [dialer] call_completed customer_id=35 attempt_id=201 outcome=CONNECTED duration_s=263
+2026-11-30 11:54:38 INFO  [dialer] call_placed customer_id=7 agent_id=1 attempt_id=202 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 11:55:23 INFO  [dialer] call_completed customer_id=7 attempt_id=202 outcome=NO_ANSWER duration_s=45
+2026-11-30 14:19:11 INFO  [dialer] call_placed customer_id=10 agent_id=1 attempt_id=203 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 14:22:44 INFO  [dialer] call_completed customer_id=10 attempt_id=203 outcome=CONNECTED duration_s=213
+2026-11-30 16:19:07 INFO  [dialer] call_placed customer_id=26 agent_id=5 attempt_id=204 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 16:19:38 INFO  [dialer] call_completed customer_id=26 attempt_id=204 outcome=NO_ANSWER duration_s=31
+2026-11-30 16:19:38 WARN  [dialer] retry_scheduled customer_id=26 attempt_id=204 retry_in_min=120
+2026-11-30 16:40:17 INFO  [dialer] call_placed customer_id=20 agent_id=3 attempt_id=205 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 16:40:40 INFO  [dialer] call_completed customer_id=20 attempt_id=205 outcome=BUSY duration_s=23
+2026-11-30 16:40:40 WARN  [dialer] retry_scheduled customer_id=20 attempt_id=205 retry_in_min=120
+2026-11-30 17:00:19 INFO  [dialer] call_placed customer_id=5 agent_id=2 attempt_id=206 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 17:00:45 INFO  [dialer] call_completed customer_id=5 attempt_id=206 outcome=NO_ANSWER duration_s=26
+2026-11-30 18:39:09 INFO  [dialer] call_placed customer_id=47 agent_id=3 attempt_id=207 reason=ALLOWED_WITHIN_CALLING_WINDOW
+2026-11-30 18:39:44 INFO  [dialer] call_completed customer_id=47 attempt_id=207 outcome=NO_ANSWER duration_s=35
+2026-11-30 23:59:00 INFO  [dialer] daily_summary attempts=8 placed=8 blocked=0
