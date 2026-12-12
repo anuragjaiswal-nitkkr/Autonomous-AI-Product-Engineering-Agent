@@ -1,0 +1,39 @@
+{
+  "dialer": {
+    "calling_window_start_hour": 8,
+    "calling_window_end_hour": 19,
+    "timezone": "Asia/Kolkata",
+    "allow_borrower_requested_callbacks": false
+  },
+  "pricing": {
+    "campaigns": {
+      "DIWALI50": {
+        "discount_pct": 50,
+        "description": "Diwali 2026 one-time settlement offer"
+      },
+      "NEWYEAR20": {
+        "discount_pct": 20,
+        "description": "New Year 2027 early settlement offer"
+      }
+    }
+  },
+  "notifications": {
+    "channel": "whatsapp",
+    "default_template": "payment_reminder_v2",
+    "templates": {
+      "payment_reminder_v1": {
+        "status": "APPROVED",
+        "category": "UTILITY",
+        "language": "en",
+        "approved_on": "2025-08-14"
+      },
+      "payment_reminder_v2": {
+        "status": "EXPIRED",
+        "category": "UTILITY",
+        "language": "en",
+        "approved_on": "2026-05-02",
+        "expired_on": "2026-11-20"
+      }
+    }
+  }
+}
