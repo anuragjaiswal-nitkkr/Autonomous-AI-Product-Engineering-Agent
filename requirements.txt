@@ -1,5 +1,21 @@
-# Stage 1 needs only the test runner.
-# The sandbox app itself uses only the standard library (sqlite3, json, zoneinfo).
-# tzdata is required on Windows, which ships no IANA timezone database for zoneinfo.
+# Direct dependencies, pinned. Install with:
+#   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# The extra index provides the CPU-only build of torch (much smaller than the CUDA build).
+--extra-index-url https://download.pytorch.org/whl/cpu
+
+# Stage 1: tests + timezone data (Windows ships no IANA timezone database for zoneinfo)
 pytest==9.2.0
 tzdata==2026.6
+
+# Stage 2: settings, validation, auth, HTTP
+pydantic==2.14.4
+pydantic-settings==2.16.4
+PyJWT==2.15.1
+httpx==0.29.0
+
+# Stage 2: hybrid RAG (models download from Hugging Face on first use)
+rank-bm25==0.2.2
+faiss-cpu==1.16.1
+numpy==2.5.5
+torch==2.15.0+cpu
+sentence-transformers==6.3.0
