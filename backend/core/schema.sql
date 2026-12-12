@@ -1,0 +1,168 @@
+-- Schema for the agent's own database (runtime/app.db).
+-- Timestamps are UTC ISO-8601 text, filled in by SQLite itself.
+-- Every statement is idempotent (IF NOT EXISTS), so init_db() can run on every start.
+
+CREATE TABLE IF NOT EXISTS users (
+    id            INTEGER PRIMARY KEY,
+    username      TEXT NOT NULL UNIQUE,
+    role          TEXT NOT NULL CHECK (role IN ('ops_user', 'pm_stakeholder', 'engineer', 'admin')),
+    password_hash TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    id             INTEGER PRIMARY KEY,
+    user_id        INTEGER NOT NULL REFERENCES users(id),
+    title          TEXT NOT NULL,
+    fsm_state      TEXT NOT NULL DEFAULT 'NEW',
+    classification TEXT,
+    confidence     REAL,
+    created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS messages (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
+    role       TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'tool')),
+    content    TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS classification_history (
+    id            INTEGER PRIMARY KEY,
+    session_id    INTEGER NOT NULL REFERENCES sessions(id),
+    label         TEXT NOT NULL,
+    confidence    REAL NOT NULL,
+    rationale     TEXT,
+    evidence_json TEXT,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+    id            INTEGER PRIMARY KEY,
+    session_id    INTEGER REFERENCES sessions(id),
+    type          TEXT NOT NULL CHECK (type IN ('bug', 'feature', 'config_or_ops')),
+    title         TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'open',
+    assignee_role TEXT,
+    blocker       TEXT,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    updated_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS ticket_events (
+    id          INTEGER PRIMARY KEY,
+    ticket_id   INTEGER NOT NULL REFERENCES tickets(id),
+    from_status TEXT,
+    to_status   TEXT NOT NULL,
+    actor       TEXT NOT NULL,
+    note        TEXT,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS prd_versions (
+    id           INTEGER PRIMARY KEY,
+    session_id   INTEGER NOT NULL REFERENCES sessions(id),
+    version      INTEGER NOT NULL,
+    content_json TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (session_id, version)
+);
+
+CREATE TABLE IF NOT EXISTS prd_items (
+    id            INTEGER PRIMARY KEY,
+    session_id    INTEGER NOT NULL REFERENCES sessions(id),
+    item_key      TEXT NOT NULL,
+    text          TEXT NOT NULL,
+    status        TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'agreed', 'superseded')),
+    source_user   TEXT NOT NULL,
+    version_added INTEGER NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS prd_conflicts (
+    id              INTEGER PRIMARY KEY,
+    session_id      INTEGER NOT NULL REFERENCES sessions(id),
+    item_key        TEXT NOT NULL,
+    existing_text   TEXT NOT NULL,
+    existing_source TEXT NOT NULL,
+    new_text        TEXT NOT NULL,
+    new_source      TEXT NOT NULL,
+    status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+    resolution      TEXT,
+    resolved_by     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS approvals (
+    id           INTEGER PRIMARY KEY,
+    session_id   INTEGER NOT NULL REFERENCES sessions(id),
+    kind         TEXT NOT NULL CHECK (kind IN ('pr', 'prd', 'config_change')),
+    payload_json TEXT NOT NULL,
+    requested_by TEXT NOT NULL,
+    status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    decided_by   TEXT,
+    decided_at   TEXT,
+    comment      TEXT
+);
+
+CREATE TABLE IF NOT EXISTS feedback (
+    id               INTEGER PRIMARY KEY,
+    session_id       INTEGER REFERENCES sessions(id),
+    kind             TEXT NOT NULL,   -- e.g. wrong_classification, rejected_pr
+    ai_output        TEXT,
+    human_correction TEXT,
+    created_by       TEXT NOT NULL,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS notifications (
+    id         INTEGER PRIMARY KEY,
+    user_role  TEXT NOT NULL,
+    session_id INTEGER REFERENCES sessions(id),
+    message    TEXT NOT NULL,
+    read       INTEGER NOT NULL DEFAULT 0 CHECK (read IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+-- One row = one version of one knowledge document = one RAG chunk.
+-- id is unique per version (e.g. 'COMP-001@v2'); doc_key is the stable name ('COMP-001').
+CREATE TABLE IF NOT EXISTS knowledge_docs (
+    id             TEXT PRIMARY KEY,
+    doc_key        TEXT NOT NULL,
+    doc_type       TEXT NOT NULL CHECK (doc_type IN ('policy', 'past_bug', 'ticket', 'prd', 'product_doc', 'feedback')),
+    title          TEXT NOT NULL,
+    body           TEXT NOT NULL,
+    version        INTEGER NOT NULL DEFAULT 1,
+    effective_date TEXT,          -- 'YYYY-MM-DD'; NULL = effective since always
+    superseded_by  TEXT,          -- id of the next version, if any
+    conflicts_with TEXT,          -- doc_key this document is known to contradict
+    status         TEXT,          -- e.g. active / open / resolved / shipped / proposed
+    source         TEXT
+);
+
+CREATE TABLE IF NOT EXISTS audit_logs (
+    id           INTEGER PRIMARY KEY,
+    session_id   INTEGER,
+    actor        TEXT NOT NULL,
+    event_type   TEXT NOT NULL,
+    fsm_from     TEXT,
+    fsm_to       TEXT,
+    tool_name    TEXT,
+    model        TEXT,
+    tokens_in    INTEGER,
+    tokens_out   INTEGER,
+    latency_ms   REAL,
+    est_cost_usd REAL,
+    payload_json TEXT,
+    created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE TABLE IF NOT EXISTS llm_cache (
+    key           TEXT PRIMARY KEY,   -- sha256 of (model, messages, schema)
+    model         TEXT NOT NULL,
+    response_json TEXT NOT NULL,
+    created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_logs(session_id);
+CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);

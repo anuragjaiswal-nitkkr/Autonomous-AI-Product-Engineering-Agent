@@ -1,0 +1,60 @@
+"""Application settings, loaded from environment variables and the project's .env file.
+
+Every field has a safe default, so the app and all tests run even when GROQ_API_KEY is missing.
+Secrets are typed as SecretStr so they never appear in logs or repr() output.
+"""
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+PROJECT_ROOT: Path = Path(__file__).resolve().parents[2]
+RUNTIME_DIR: Path = PROJECT_ROOT / "runtime"
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=PROJECT_ROOT / ".env", env_file_encoding="utf-8", extra="ignore"
+    )
+
+    # --- LLM (Groq) ---
+    groq_api_key: SecretStr | None = None
+    groq_model: str = "openai/gpt-oss-120b"
+    groq_fallback_model: str = "openai/gpt-oss-20b"
+    groq_base_url: str = "https://api.groq.com/openai/v1"
+    llm_timeout_seconds: float = 30.0
+    llm_max_retries: int = 2            # retries per model, after the first attempt
+    llm_backoff_base_seconds: float = 1.0
+    llm_cache_enabled: bool = True
+
+    # --- Auth ---
+    jwt_secret: SecretStr = SecretStr("dev-only-insecure-secret-change-me")
+    jwt_algorithm: str = "HS256"
+    jwt_expiry_minutes: int = 60
+    password_hash_iterations: int = 600_000  # OWASP guidance for PBKDF2-HMAC-SHA256
+
+    # --- Storage ---
+    app_db_path: Path = RUNTIME_DIR / "app.db"
+    rag_index_dir: Path = RUNTIME_DIR / "rag_index"
+    knowledge_dir: Path = PROJECT_ROOT / "knowledge"
+
+    # --- RAG ---
+    embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+    reranker_enabled: bool = False
+
+    # --- Guardrails / faults ---
+    max_input_chars: int = 4000
+    faults: str = ""  # e.g. "llm_timeout,db_error:2"  (see backend/core/faults.py)
+
+    @property
+    def has_groq_key(self) -> bool:
+        return self.groq_api_key is not None and self.groq_api_key.get_secret_value().strip() != ""
+
+
+@lru_cache(maxsize=1)
+def get_settings() -> Settings:
+    """The process-wide settings object (tests build their own Settings instead)."""
+    return Settings()
