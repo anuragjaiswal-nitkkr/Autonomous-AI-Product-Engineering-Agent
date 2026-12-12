@@ -1,0 +1,20 @@
+# Secrets
+.env
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Generated data (rebuilt by seed scripts)
+*.db
+*.sqlite
+*.faiss
+*.index
+runtime/
+
+# Misc
+node_modules/
+.DS_Store
