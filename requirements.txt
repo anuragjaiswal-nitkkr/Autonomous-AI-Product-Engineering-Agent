@@ -1,0 +1,5 @@
+# Stage 1 needs only the test runner.
+# The sandbox app itself uses only the standard library (sqlite3, json, zoneinfo).
+# tzdata is required on Windows, which ships no IANA timezone database for zoneinfo.
+pytest==9.2.0
+tzdata==2026.6
