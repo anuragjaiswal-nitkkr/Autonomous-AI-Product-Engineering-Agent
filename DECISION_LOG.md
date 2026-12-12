@@ -82,3 +82,95 @@ Each entry: approaches considered → rejected → chosen, and why.
 ## D-013 · Python interpreter (Stage 1)
 - The `python` on PATH is MSYS2's (creates a non-standard `bin/` venv). The venv uses the Windows CPython 3.12
   launcher (`py -3.12`) so the setup matches what a reviewer would have.
+
+---
+
+## D-014 · Agent database: plain sqlite3, no ORM, autocommit (Stage 2)
+- **Considered:** SQLAlchemy ORM / SQLModel; plain `sqlite3`.
+- **Rejected:** an ORM hides the SQL I need to explain (joins, constraints, transactions) behind classes.
+- **Chosen:** explicit SQL in `schema.sql` + 4 tiny helpers (`connect`, `init_db`, `insert`, `fetch_*`).
+  DBMS fundamentals are visible: foreign keys (`PRAGMA foreign_keys = ON`), CHECK constraints for enums,
+  UNIQUE, indexes. Connections use autocommit (`isolation_level=None`) so every write is saved at once,
+  and `transaction()` groups statements that must succeed together. Timestamps come from SQLite defaults.
+- **Extension to the spec:** `knowledge_docs` has two extra columns. `doc_key` is the stable name used in
+  citations, so `COMP-001@v1` and `@v2` share `COMP-001`. `conflicts_with` declares a known contradiction.
+
+## D-015 · Password hashing: PBKDF2 from the standard library (Stage 2)
+- **Considered:** passlib+bcrypt, argon2-cffi, `hashlib.pbkdf2_hmac`.
+- **Rejected:** passlib is unmaintained and breaks with bcrypt 4.x; argon2 is a native dependency for no
+  benefit at this scale.
+- **Chosen:** PBKDF2-HMAC-SHA256, 600,000 iterations (OWASP guidance), random 16-byte salt, stored as
+  `pbkdf2_sha256$iterations$salt$hash`. Zero dependencies, fully explainable in 20 lines,
+  and `hmac.compare_digest` gives a constant-time compare. Tests use 1,000 iterations for speed.
+
+## D-016 · JWT with pyjwt, expiry checked with an injected clock (Stage 2)
+- **Chosen:** `pyjwt`, HS256, secret from `.env`, algorithm pinned on decode (never trust the token's
+  `alg` header). pyjwt's own time checks use the real clock, so they are turned off and expiry is checked
+  against `now` passed in. That makes "token expired after 60 minutes" testable without waiting.
+
+## D-017 · RBAC as one dict, deny by default (Stage 2)
+- **Chosen:** `PERMISSIONS = {action: (roles...)}`. One place to read and to change live in an interview.
+  Unknown actions are denied. `deploy_production` maps to an empty tuple: nobody, ever. Denials are
+  audit-logged. Allows are not, to keep the audit log readable.
+
+## D-018 · LLM client: base class + GroqClient + FakeLLM, raw HTTP via httpx (Stage 2)
+- **Considered:** official `groq` SDK; LiteLLM; raw HTTP.
+- **Rejected:** the SDK has its own built-in retries, which would hide or duplicate our retry/fallback
+  logic; LiteLLM is a large abstraction.
+- **Chosen:** `LLMClient.chat()` owns the shared pipeline (cache → completion → JSON validate + one repair
+  → cache store → audit). Subclasses implement only `_complete()`. `GroqClient` calls the OpenAI-compatible
+  endpoint with `httpx` through a swappable `transport` function, so tests drive the real retry/fallback
+  code with a fake transport and no network. Retry: 1 attempt + 2 retries per model, exponential backoff
+  (1 s, 2 s), on timeouts/429/5xx only. 401/400 fail fast (retrying won't fix a bad key). Then the fallback
+  model, then `LLMUnavailable`.
+- **FakeLLM for all unit tests:** scripted by key or in sequence, and it records prompts. Because it shares
+  the base class, cache/repair/audit are tested on the same code that runs in production.
+- **Cache:** sha256 of (model, messages, schema). A hit returns `from_cache=True` with 0 tokens and 0 cost.
+- **Cost:** a labelled price table (estimate). Groq free tier means the real bill is 0; we show
+  "estimated cost if paid" for cost awareness.
+
+## D-019 · Fault injection: armed forever or N times (Stage 2)
+- **Chosen:** `FaultInjector("llm_rate_limit:3,db_error")`. The code that owns each risky operation calls
+  `should_fire(kind)` right before it and behaves as if the real failure happened. Count-limited faults
+  show the full story in a demo: fail → retry → recover, or fail → fallback. Every fault and recovery
+  is audit-logged (`fault_injected`, `llm_retry`, `llm_fallback`, `llm_recovered`, `fault_detected`,
+  `fault_recovered`, `tool_error`). Tool failures become a `ToolResult(ok=False, error=...)` the agent can
+  reason about, instead of a crash.
+
+## D-020 · Input guard: rule-based injection filter (Stage 2)
+- **Considered:** an LLM-based classifier; a fine-tuned model; regex rules.
+- **Rejected for now:** an LLM judge costs a call per message and can itself be injected.
+- **Chosen:** normalisation (NFKC, zero-width removal, whitespace, case) + named regex rules that return
+  the rule that fired. Fast, deterministic, testable, explainable. **Limitation (LIMITATIONS.md):** it is
+  incomplete and has some false positives. It is one layer of several (RBAC, FSM allowed actions, human
+  approval).
+
+## D-021 · Output verifier: numbers and citations must be grounded (Stage 2)
+- **Chosen:** pure-Python check, no LLM. Extract every number (handles `1,065,050`, `10,65,050`,
+  `Rs 862,950`, `202100`, `50%`, and skips IDs like `COMP-001`). Accept it only if it appears in the tool
+  evidence or is the sum/difference of two evidence numbers (O(n) using set lookups). Every `[doc:X]` must be
+  a retrieved document. Kept deliberately simple so it is predictable. Known gaps are in LIMITATIONS.md.
+
+## D-022 · Hybrid RAG design (Stage 2)
+- **One document = one chunk:** knowledge items are a few sentences; splitting would separate a rule from
+  its context.
+- **BM25 + FAISS + RRF (k=60):** BM25 wins on exact tokens (DIWALI50, WA_TEMPLATE_NOT_APPROVED, "7 PM");
+  embeddings win on paraphrases ("called again every couple of minutes" → retry bug). RRF fuses by rank,
+  because BM25 and cosine scores are on different scales.
+- **Embeddings:** `all-MiniLM-L6-v2` (small, CPU-fast, 384-d), L2-normalised, `IndexFlatIP` = exact
+  cosine search. Exact search is right for 22 documents (no need for an approximate index).
+- **Persistence:** the FAISS index is saved under `runtime/rag_index/` with a fingerprint of (model +
+  document ids + text). A changed document means a changed fingerprint, so the index is rebuilt. BM25
+  takes milliseconds, so it is always rebuilt in memory.
+- **Versioning:** a version is effective on `as_of` if it has started and its successor has not.
+  Default search shows only effective versions; `include_superseded=True` shows history. Two effective
+  versions of one doc, or a declared `conflicts_with`, are both returned with `conflict=True`. The partner
+  is added even if it ranked below k, so the agent always sees both sides.
+- **Reranker behind a flag, measured:** on 16 labelled queries, hybrid RRF MRR 0.969 at ~17 ms/query;
+  with the cross-encoder MRR 1.000 at ~314 ms/query (about 19x slower). Recall@3 is 1.0 everywhere on
+  this small corpus. **Default: off.** The gain is small here; turn it on if the knowledge base grows
+  and ranking quality drops.
+
+## D-023 · Live LLM test is opt-in (Stage 2)
+- `tests/live/` is marked `live` and deselected by default (`addopts = -m "not live"`). It also skips
+  itself without a key. Normal test runs never touch the network or spend tokens.

@@ -42,6 +42,9 @@ The author (Anurag Jaiswal) must be able to explain every line live, so code sta
 - Logic never calls `datetime.now()` directly: the clock is injected (only CLI entry points read the real clock).
 - Planted sandbox issues are documented ONLY in `docs/sandbox_scenarios.md`, never as comments in app code.
 - Run Python via the venv: `.\.venv\Scripts\python.exe -m pytest ...` (use `python -m pytest`, not bare `pytest`).
+- Never edit files with PowerShell `Get-Content`/`.Replace()`: Windows PowerShell 5.1 reads UTF-8 as ANSI and
+  corrupts non-ASCII text. Use the editor tools or Python.
+- Smoke checks: `scripts/smoke_stage1.py`, `scripts/stage2_smoke.py`, ... (each stage adds one; the gate runs all).
 
 ## STAGE GATE (mandatory before every commit/push)
 

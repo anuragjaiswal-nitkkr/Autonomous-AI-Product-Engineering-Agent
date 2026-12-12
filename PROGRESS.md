@@ -4,7 +4,7 @@
 
 **Done**
 - UTF-8 README, `.gitignore`, `.gitattributes` (`* text=auto`), `.env.example` (placeholders only).
-- `.venv` (Windows CPython 3.12) + pinned `requirements.txt` (pytest, tzdata).
+- `.venv` (Windows CPython 3.12) + pinned `requirements.txt` (pytest, tzdata; Stage 2 added more).
 - Folder layout: `sandbox_app/`, `backend/`, `evals/`, `tests/`, `docs/`, `docs/explainers/`, `scripts/`.
 - `CLAUDE.md` with permanent rules, stage plan and the STAGE GATE.
 
@@ -33,6 +33,44 @@
   the sandbox itself, those proof tests will (correctly) fail.
 - The `python` on PATH is MSYS2; always use `.\.venv\Scripts\python.exe`.
 
-## Next — Stage 2: core infra
-SQLite schema for the agent (tickets, runs, audit), JWT/RBAC, Groq LLM client with fallback + FakeLLM,
-guardrails, Hybrid RAG (BM25 + FAISS + RRF, optional cross-encoder).
+## Stage 2 — Core infrastructure ✅
+
+**Done** (all in `backend/core/`)
+- `config.py`: Pydantic settings from `.env`, safe defaults, works without a Groq key.
+- `schema.sql` + `db.py`: 15 tables (users, sessions, messages, classification_history, tickets,
+  ticket_events, prd_versions, prd_items, prd_conflicts, approvals, feedback, notifications,
+  knowledge_docs, audit_logs, llm_cache). Plain sqlite3, autocommit, foreign keys + CHECK constraints.
+- `audit.py`: one `log_event(...)` used everywhere; never crashes the caller.
+- `auth.py` / `rbac.py`: PBKDF2 passwords, 4 demo users, JWT (injected clock), one permission table,
+  `deploy_production` = nobody, denials audited.
+- `llm.py`: `LLMClient` base (cache → completion → JSON validate + 1 repair → audit), `GroqClient`
+  (retry + backoff → fallback model → `LLMUnavailable`, swappable transport), `FakeLLM`.
+- `faults.py` / `resilience.py`: 5 injectable faults, each handled and audit-logged.
+- `guardrails.py`: rule-based input guard; number + citation output verifier.
+- `rag/`: BM25 + FAISS + RRF + optional cross-encoder; versioning by `as_of`; conflict flags;
+  index persisted under `runtime/rag_index/` with a staleness fingerprint.
+- `knowledge/`: 22 seed docs (COMP-001 v1/v2, FIN-012, 11 past bugs, open ticket TKT-0142, 3 PRDs,
+  3 product docs, DIWALI50 marketing brief).
+- `evals/rag_eval.py`: 16 labelled queries → `evals/results/rag_eval.json`.
+- Tests: `tests/stage2/` 86 tests; `tests/live/` 1 opt-in real Groq test. Full suite: 151 passed, 1 deselected.
+- Smoke: `scripts/stage2_smoke.py` (passed, including a real Groq call and a forced fallback to gpt-oss-20b).
+- Docs: `docs/explainers/stage2.md`, `LIMITATIONS.md`, README demo users, DECISION_LOG D-014..D-023.
+
+**Key results:** hybrid RRF MRR 0.969 at ~17 ms/query; with reranker MRR 1.000 at ~314 ms/query
+(Recall@3 = 1.0 for all configs on this small corpus). Reranker stays off by default.
+
+**Decisions:** see DECISION_LOG D-014 to D-023 (no ORM, PBKDF2, pyjwt + injected clock, httpx instead of
+the SDK, FakeLLM through the same base class, count-limited faults, regex guard, verifier rules,
+one-doc-one-chunk, reranker measured and kept behind a flag).
+
+**Known issues / notes**
+- PowerShell 5.1 `Get-Content -Raw` reads UTF-8 as ANSI and corrupts non-ASCII text. Edit files with
+  Python or an editor, not PowerShell string replacement.
+- The first RAG run downloads models from Hugging Face. On Windows without Developer Mode, the HF cache
+  warns about symlinks (harmless; silenced with `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
+- The RAG eval is small and author-written: optimistic (see LIMITATIONS.md).
+
+## Next — Stage 3: orchestration
+Pure-Python FSM (states, allowed transitions and tools per state, LLM picks among allowed actions),
+clarifier (asks questions when a request is ambiguous), classifier (bug / feature / config_or_ops /
+working-as-intended / policy conflict) using the LLM client, guardrails and RAG built here.
