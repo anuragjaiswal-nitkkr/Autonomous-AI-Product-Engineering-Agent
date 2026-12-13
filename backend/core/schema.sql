@@ -153,7 +153,7 @@ CREATE TABLE IF NOT EXISTS prd_items (
     session_id    INTEGER NOT NULL REFERENCES sessions(id),
     item_key      TEXT NOT NULL,
     text          TEXT NOT NULL,
-    status        TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'agreed', 'superseded')),
+    status        TEXT NOT NULL DEFAULT 'proposed' CHECK (status IN ('proposed', 'agreed', 'disputed', 'superseded')),
     source_user   TEXT NOT NULL,
     version_added INTEGER NOT NULL
 );

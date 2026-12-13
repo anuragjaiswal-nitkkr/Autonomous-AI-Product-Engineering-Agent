@@ -39,6 +39,10 @@ from backend.engine.knowledge import KnowledgeBase, TypedContext
 
 if TYPE_CHECKING:   # imported only for type hints: the agent package imports the engine, not the other way
     from backend.agents.bug_agent import BugAgent
+    from backend.agents.pm_agent import PMAgent
+
+PM_STATES = ("PM_DRAFTING", "AWAITING_APPROVAL", "TICKET_OPEN")
+PM_LABELS = ("new_feature", "enhancement")
 
 REFUSAL = ("I can't help with that request. I can help with problems or feature requests about the "
            "Collections & Dialer app; please describe what you are seeing or what you need.")
@@ -89,6 +93,7 @@ class Orchestrator:
         max_input_chars: int = 4000,
         max_rounds: int = MAX_ROUNDS,
         bug_agent: "BugAgent | None" = None,   # Stage 4; None = keep the Stage 3 routing stub
+        pm_agent: "PMAgent | None" = None,     # Stage 5; None = keep the routing stub
     ) -> None:
         self.conn = conn
         self.llm = llm
@@ -97,6 +102,7 @@ class Orchestrator:
         self.max_input_chars = max_input_chars
         self.max_rounds = max_rounds
         self.bug_agent = bug_agent
+        self.pm_agent = pm_agent
 
     # ------------------------------------------------------------------ sessions
     def create_session(self, user: User, title: str) -> int:
@@ -139,7 +145,9 @@ class Orchestrator:
         # 2. RBAC: correct action for this stage, and only the session owner (or admin) may post
         action = "create_request" if state == "NEW" else "answer_clarification"
         require_permission(self.conn, user, action, session_id)
-        if session["user_id"] != user.id and user.role != "admin":
+        # PRD sessions are collaborative: after classification any stakeholder may add requirements
+        prd_collaboration = session["classification"] in PM_LABELS and state in PM_STATES
+        if session["user_id"] != user.id and user.role != "admin" and not prd_collaboration:
             audit.log_event(self.conn, "permission_denied", actor=user.username, session_id=session_id,
                             payload={"action": "post_to_other_users_session"})
             raise PermissionDenied(user, "post_to_other_users_session")
@@ -161,7 +169,7 @@ class Orchestrator:
             if state in ("NEW", "CLARIFYING"):
                 result = self._clarify_then_classify(session_id, user, request_text, context, turn, trace)
             else:
-                result = self._later_state_reply(session_id, state, trace)
+                result = self._later_state_reply(session_id, state, trace, user, text)
         except LLMError as error:   # LLMUnavailable, LLMOutputInvalid, or a non-retryable API error
             audit.log_event(self.conn, "turn_failed", actor=user.username, session_id=session_id,
                             payload={"error_type": type(error).__name__, "error": str(error)[:300],
@@ -243,7 +251,7 @@ class Orchestrator:
         next_step = route(self.conn, session_id, classification, "orchestrator", user, turn,
                           f"classified as {classification.label} ({classification.confidence:.2f})")
         trace.step("route", label=classification.label)
-        agent_reply = self._run_bug_agent(session_id, trace)
+        agent_reply = self._run_bug_agent(session_id, trace) or self._run_pm_agent(session_id, trace)
 
         # 6. verify the factual part of the reply (the rationale) against the same evidence
         # (classify() already ran verify_answer with the full evidence; we surface the result here)
@@ -265,7 +273,24 @@ class Orchestrator:
         trace.step("bug_agent", fsm_state=result.fsm_state, paused=result.paused, approval_id=result.approval_id)
         return result.message
 
-    def _later_state_reply(self, session_id: int, state: str, trace: _Trace | None = None) -> TurnResult:
+    def _run_pm_agent(self, session_id: int, trace: _Trace) -> str | None:
+        if self.pm_agent is None or fsm.current_state(self.conn, session_id) != "PM_DRAFTING":
+            return None
+        result = self.pm_agent.run(session_id)
+        trace.step("pm_agent", fsm_state=result.fsm_state, paused=result.paused, approval_id=result.approval_id)
+        return result.message
+
+    def _later_state_reply(self, session_id: int, state: str, trace: _Trace | None = None,
+                           user: User | None = None, text: str = "") -> TurnResult:
+        session = self._session(session_id)
+        if (self.pm_agent is not None and user is not None and session["classification"] in PM_LABELS
+                and state in PM_STATES):
+            if state == "PM_DRAFTING" and trace is not None:
+                drafted = self._run_pm_agent(session_id, trace)
+                if drafted:
+                    return TurnResult(drafted, fsm.current_state(self.conn, session_id))
+            result = self.pm_agent.add_requirement(session_id, user, text)
+            return TurnResult(result.message, fsm.current_state(self.conn, session_id))
         if trace is not None:
             agent_reply = self._run_bug_agent(session_id, trace)
             if agent_reply:
