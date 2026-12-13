@@ -41,7 +41,14 @@ class LLMError(Exception):
 
 
 class LLMTransientError(LLMError):
-    """Temporary failure worth retrying: timeout, HTTP 429, HTTP 5xx, network error."""
+    """Temporary failure worth retrying: timeout, HTTP 429, HTTP 5xx, network error.
+
+    retry_after: seconds the server asked us to wait (HTTP 429 'retry-after' header), if it said.
+    """
+
+    def __init__(self, message: str, retry_after: float | None = None) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 class LLMUnavailable(LLMError):
@@ -246,6 +253,8 @@ def _short(error: Exception, limit: int = 400) -> str:
 
 
 # ======================================================================== Groq
+MAX_RETRY_AFTER_SECONDS = 60.0   # wait at most this long; a longer retry-after means: switch model now
+
 Transport = Callable[[str, dict[str, str], dict[str, Any], float], tuple[int, dict[str, Any]]]
 
 
@@ -256,6 +265,12 @@ def httpx_transport(url: str, headers: dict[str, str], payload: dict[str, Any], 
         body = response.json()
     except ValueError:
         body = {"raw": response.text[:500]}
+    if response.status_code == 429 and "retry-after" in response.headers:
+        # rate limited: keep the server's "wait this long" hint (per-minute token limits reset in seconds)
+        try:
+            body["retry_after_seconds"] = float(response.headers["retry-after"])
+        except ValueError:
+            pass
     return response.status_code, body
 
 
@@ -291,10 +306,21 @@ class GroqClient(LLMClient):
                     completion = self._attempt(model, messages, json_mode, session_id)
                 except LLMTransientError as error:
                     failures.append(f"{model} attempt {attempt}: {error}")
+                    if error.retry_after is not None and error.retry_after > MAX_RETRY_AFTER_SECONDS:
+                        # e.g. the daily token quota is used up: waiting will not help, try the next model now
+                        audit.log_event(self.conn, "llm_retry", actor=self.actor, session_id=session_id,
+                                        model=model, payload={"attempt": attempt, "error": str(error),
+                                                              "retry_after": error.retry_after,
+                                                              "action": "skip_to_next_model"})
+                        break
+                    wait = self.settings.llm_backoff_base_seconds * 2 ** (attempt - 1)
+                    if error.retry_after is not None:       # the server told us how long: respect it
+                        wait = max(wait, error.retry_after)
                     audit.log_event(self.conn, "llm_retry", actor=self.actor, session_id=session_id,
-                                    model=model, payload={"attempt": attempt, "error": str(error)})
+                                    model=model, payload={"attempt": attempt, "error": str(error),
+                                                          "wait_seconds": wait})
                     if attempt <= self.settings.llm_max_retries:
-                        self._sleep(self.settings.llm_backoff_base_seconds * 2 ** (attempt - 1))
+                        self._sleep(wait)
                     continue
                 if failures:
                     audit.log_event(self.conn, "llm_recovered", actor=self.actor, session_id=session_id,
@@ -328,7 +354,12 @@ class GroqClient(LLMClient):
             raise LLMTransientError(f"network error: {error}") from error
 
         if status == 429 or status >= 500:
-            raise LLMTransientError(f"HTTP {status}")
+            raise LLMTransientError(f"HTTP {status}", retry_after=body.get("retry_after_seconds"))
+        error_info = body.get("error")
+        if status == 400 and isinstance(error_info, dict) and error_info.get("code") == "json_validate_failed":
+            # Groq's JSON mode rejected the model's output (seen with gpt-oss): a bad sample, not a bad
+            # request, so retrying or falling back to the other model usually succeeds.
+            raise LLMTransientError("HTTP 400 json_validate_failed (model produced invalid JSON)")
         if status != 200:
             raise LLMError(f"HTTP {status} (not retryable): {str(body.get('error', body))[:300]}")
 

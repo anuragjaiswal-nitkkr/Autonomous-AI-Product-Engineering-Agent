@@ -192,6 +192,40 @@ def test_groq_non_retryable_error_fails_fast(tmp_path: Path, conn: sqlite3.Conne
     assert sleeps == [] and len(transport.requests) == 1
 
 
+def test_groq_waits_as_long_as_the_server_asks_on_429(tmp_path: Path, conn: sqlite3.Connection) -> None:
+    transport = FakeTransport([(429, {"retry_after_seconds": 7.0}), ok("after waiting")])
+    client, sleeps = _groq(tmp_path, conn, transport)
+    assert client.chat(MESSAGES).text == "after waiting"
+    assert sleeps == [7.0]              # the server's hint, not our 0.5 s backoff
+
+
+def test_groq_long_retry_after_switches_model_without_waiting(tmp_path: Path, conn: sqlite3.Connection) -> None:
+    """A daily quota answers 'retry in 12 minutes': skip the remaining retries and use the fallback model."""
+    transport = FakeTransport([(429, {"retry_after_seconds": 744.0}),
+                               ok("from fallback", model="openai/gpt-oss-20b")])
+    client, sleeps = _groq(tmp_path, conn, transport)
+    result = client.chat(MESSAGES)
+    assert result.model == "openai/gpt-oss-20b" and sleeps == []
+    assert [r["model"] for r in transport.requests] == ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+
+
+def test_httpx_transport_keeps_retry_after_hint(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.core import llm as llm_module
+    response = httpx.Response(429, headers={"retry-after": "12"}, json={"error": {"message": "rate limit"}})
+    monkeypatch.setattr(httpx, "post", lambda *args, **kwargs: response)
+    status, body = llm_module.httpx_transport("https://example.invalid", {}, {}, 1.0)
+    assert status == 429 and body["retry_after_seconds"] == 12.0
+
+
+def test_groq_json_validate_failed_is_retried(tmp_path: Path, conn: sqlite3.Connection) -> None:
+    """Groq returns HTTP 400 json_validate_failed when gpt-oss emits bad JSON in JSON mode: a bad sample, so retry."""
+    rejected = (400, {"error": {"code": "json_validate_failed", "message": "Failed to validate JSON"}})
+    transport = FakeTransport([rejected, ok("second sample is fine")])
+    client, sleeps = _groq(tmp_path, conn, transport)
+    assert client.chat(MESSAGES).text == "second sample is fine"
+    assert len(sleeps) == 1 and len(transport.requests) == 2
+
+
 def test_groq_without_key_is_unavailable(tmp_path: Path, conn: sqlite3.Connection) -> None:
     client, _ = _groq(tmp_path, conn, FakeTransport([]), groq_api_key=None)
     with pytest.raises(LLMUnavailable, match="GROQ_API_KEY"):
