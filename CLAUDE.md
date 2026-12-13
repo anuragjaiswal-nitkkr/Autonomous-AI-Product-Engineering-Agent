@@ -44,13 +44,14 @@ The author (Anurag Jaiswal) must be able to explain every line live, so code sta
 - Run Python via the venv: `.\.venv\Scripts\python.exe -m pytest ...` (use `python -m pytest`, not bare `pytest`).
 - Never edit files with PowerShell `Get-Content`/`.Replace()`: Windows PowerShell 5.1 reads UTF-8 as ANSI and
   corrupts non-ASCII text. Use the editor tools or Python.
-- Smoke checks: `scripts/smoke_stage1.py`, `scripts/stage2_smoke.py`, ... (each stage adds one; the gate runs all).
+- Smoke checks: Stages 1-3 have `scripts/smoke_stage1.py`, `scripts/stage2_smoke.py`, `scripts/stage3_smoke.py`.
+  From Stage 4 on there is ONE end-to-end runner instead: `evals/run_scenarios.py` (`--fake` = gate).
 
 ## STAGE GATE (mandatory before every commit/push)
 
 1. Run the current stage's tests.
 2. Re-run ALL previous stages' tests (`python -m pytest` runs everything).
-3. Run the stage's end-to-end smoke check (e.g. `python scripts/smoke_stage1.py`).
+3. Run the end-to-end check: `python -u evals/run_scenarios.py --fake` (Stages 1-3 smoke scripts still exist).
 4. Only if 100% pass: commit and push.
 
 If anything fails, fix the code. NEVER skip, delete, or weaken a test to make it pass. Report it to Anurag instead.
@@ -66,4 +67,17 @@ If anything fails, fix the code. NEVER skip, delete, or weaken a test to make it
 
 - Update `PROGRESS.md` (done / decisions / known issues / next).
 - Append to `DECISION_LOG.md` (approaches considered, rejected, chosen, and why).
-- Write `docs/explainers/stageN.md`: a plain-English explainer with likely interview questions.
+- Stages 1-3 have `docs/explainers/stageN.md`. From Stage 4 on, do NOT write explainers (see speed rules).
+
+## Speed rules (Stages 4, 5, 6)
+
+1. Do NOT write `docs/explainers/` files or `scripts/stageX_smoke.py` scripts. Maintain ONE end-to-end runner,
+   `evals/run_scenarios.py`: `--fake` (FakeLLM, used in the stage gate) and `--live --scenario N` (real LLM).
+   Each stage adds its scenarios to it.
+2. Keep tests focused on the 5 mandatory scenarios, RBAC, safety (test tampering, read-only SQL, path
+   traversal) and failure recovery, using FakeLLM. No bloated micro-unit suites. Never delete passing tests.
+3. Live checks while building use `openai/gpt-oss-20b`, chosen via the model setting (`--model` or
+   `GROQ_MODEL`), never hardcoded, to save the 120b daily quota for the final eval and demo. Run at most one
+   live scenario at a time, with `python -u` progress output and retry-after waits on HTTP 429.
+4. The UI stays Streamlit: minimal and functional, working end-to-end flows over styling.
+5. Still update `PROGRESS.md` and `DECISION_LOG.md` with short entries: they are required deliverables.
