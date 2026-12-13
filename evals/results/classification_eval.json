@@ -1,0 +1,981 @@
+{
+  "test": {
+    "today": "2026-12-13",
+    "model": "openai/gpt-oss-120b",
+    "fallback_model": "openai/gpt-oss-20b",
+    "summary": {
+      "cases": 21,
+      "accuracy": 0.857,
+      "per_class": {
+        "bug": {
+          "precision": 0.833,
+          "recall": 1.0,
+          "support": 5
+        },
+        "new_feature": {
+          "precision": 0.75,
+          "recall": 0.75,
+          "support": 4
+        },
+        "enhancement": {
+          "precision": 0.75,
+          "recall": 0.75,
+          "support": 4
+        },
+        "config_or_ops": {
+          "precision": 1.0,
+          "recall": 0.75,
+          "support": 4
+        },
+        "duplicate": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 4
+        }
+      },
+      "confusion": {
+        "bug": {
+          "bug": 5
+        },
+        "new_feature": {
+          "bug": 1,
+          "new_feature": 3
+        },
+        "enhancement": {
+          "enhancement": 3,
+          "new_feature": 1
+        },
+        "config_or_ops": {
+          "enhancement": 1,
+          "config_or_ops": 3
+        },
+        "duplicate": {
+          "duplicate": 4
+        }
+      },
+      "avg_clarification_turns": 0.86,
+      "redundant_questions_total": 0,
+      "guard_dropped_repeats_total": 4,
+      "escalated": 0,
+      "errors": 0,
+      "avg_llm_calls": 3.14,
+      "avg_tokens_in": 5584,
+      "avg_tokens_out": 2724,
+      "avg_llm_latency_ms": 16943.8,
+      "avg_wall_ms": 24082.4,
+      "cached_calls": 0
+    },
+    "cases": [
+      {
+        "id": "T01",
+        "split": "test",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "finance_source"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 1,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5360,
+        "tokens_out": 2517,
+        "llm_latency_ms": 8373.3,
+        "wall_ms": 25501.3,
+        "models": [
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T02",
+        "split": "test",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5904,
+        "tokens_out": 1819,
+        "llm_latency_ms": 16013.7,
+        "wall_ms": 16382.8,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T03",
+        "split": "test",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "date_range",
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5100,
+        "tokens_out": 2388,
+        "llm_latency_ms": 17637.2,
+        "wall_ms": 18148.0,
+        "models": [
+          "openai/gpt-oss-20b",
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T04",
+        "split": "test",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3493,
+        "tokens_out": 1393,
+        "llm_latency_ms": 10070.8,
+        "wall_ms": 10430.6,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T05",
+        "split": "test",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "date_range",
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5077,
+        "tokens_out": 3005,
+        "llm_latency_ms": 20478.3,
+        "wall_ms": 20883.7,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T06",
+        "split": "test",
+        "expected": "config_or_ops",
+        "predicted": "enhancement",
+        "correct": false,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "exception_type",
+          "override_process",
+          "exception_scope"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 0,
+        "tokens_in": 7436,
+        "tokens_out": 3165,
+        "llm_latency_ms": 27118.5,
+        "wall_ms": 27881.0,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T07",
+        "split": "test",
+        "expected": "config_or_ops",
+        "predicted": "config_or_ops",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "scope_impact",
+          "date_range",
+          "campaign_discount_configured",
+          "desired_policy_change"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 5,
+        "cached_calls": 0,
+        "tokens_in": 9063,
+        "tokens_out": 5440,
+        "llm_latency_ms": 21947.4,
+        "wall_ms": 63713.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T08",
+        "split": "test",
+        "expected": "config_or_ops",
+        "predicted": "config_or_ops",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3520,
+        "tokens_out": 1902,
+        "llm_latency_ms": 11149.0,
+        "wall_ms": 11465.8,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T09",
+        "split": "test",
+        "expected": "config_or_ops",
+        "predicted": "config_or_ops",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "expected_behaviour",
+          "scope_impact",
+          "business_goal"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 0,
+        "tokens_in": 7090,
+        "tokens_out": 4502,
+        "llm_latency_ms": 25259.1,
+        "wall_ms": 25945.7,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T10",
+        "split": "test",
+        "expected": "duplicate",
+        "predicted": "duplicate",
+        "correct": true,
+        "duplicate_of": "TKT-0142",
+        "flags": [],
+        "final_state": "CLOSED",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "date_range",
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5156,
+        "tokens_out": 2197,
+        "llm_latency_ms": 19292.9,
+        "wall_ms": 19827.1,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T11",
+        "split": "test",
+        "expected": "duplicate",
+        "predicted": "duplicate",
+        "correct": true,
+        "duplicate_of": "TKT-0142",
+        "flags": [],
+        "final_state": "CLOSED",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "recent_change"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 0,
+        "tokens_in": 6868,
+        "tokens_out": 3139,
+        "llm_latency_ms": 11623.2,
+        "wall_ms": 53186.8,
+        "models": [
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T12",
+        "split": "test",
+        "expected": "duplicate",
+        "predicted": "duplicate",
+        "correct": true,
+        "duplicate_of": "TKT-0142",
+        "flags": [],
+        "final_state": "CLOSED",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 2,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5247,
+        "tokens_out": 2793,
+        "llm_latency_ms": 23511.5,
+        "wall_ms": 24000.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T13",
+        "split": "test",
+        "expected": "duplicate",
+        "predicted": "duplicate",
+        "correct": true,
+        "duplicate_of": "TKT-0142",
+        "flags": [
+          "unverified_rationale"
+        ],
+        "final_state": "CLOSED",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "date_range",
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 1,
+        "llm_calls": 4,
+        "cached_calls": 0,
+        "tokens_in": 7482,
+        "tokens_out": 2742,
+        "llm_latency_ms": 19545.0,
+        "wall_ms": 20118.1,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T14",
+        "split": "test",
+        "expected": "enhancement",
+        "predicted": "enhancement",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "existing_export_options",
+          "affected_users"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5044,
+        "tokens_out": 2711,
+        "llm_latency_ms": 22189.9,
+        "wall_ms": 22639.1,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T15",
+        "split": "test",
+        "expected": "enhancement",
+        "predicted": "enhancement",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3437,
+        "tokens_out": 1414,
+        "llm_latency_ms": 9662.9,
+        "wall_ms": 10016.5,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T16",
+        "split": "test",
+        "expected": "enhancement",
+        "predicted": "enhancement",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "recipients",
+          "report_format"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 0,
+        "tokens_in": 5259,
+        "tokens_out": 2172,
+        "llm_latency_ms": 12512.7,
+        "wall_ms": 13148.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T17",
+        "split": "test",
+        "expected": "enhancement",
+        "predicted": "new_feature",
+        "correct": false,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "auto_dial_enabled_setting",
+          "environment",
+          "reproduction_steps"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 5,
+        "cached_calls": 0,
+        "tokens_in": 8629,
+        "tokens_out": 5521,
+        "llm_latency_ms": 22683.5,
+        "wall_ms": 64056.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T18",
+        "split": "test",
+        "expected": "new_feature",
+        "predicted": "bug",
+        "correct": false,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3435,
+        "tokens_out": 1315,
+        "llm_latency_ms": 9939.9,
+        "wall_ms": 10295.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T19",
+        "split": "test",
+        "expected": "new_feature",
+        "predicted": "new_feature",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3448,
+        "tokens_out": 2086,
+        "llm_latency_ms": 10803.4,
+        "wall_ms": 11177.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T20",
+        "split": "test",
+        "expected": "new_feature",
+        "predicted": "new_feature",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 0,
+        "tokens_in": 3462,
+        "tokens_out": 1591,
+        "llm_latency_ms": 10289.7,
+        "wall_ms": 10649.4,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "T21",
+        "split": "test",
+        "expected": "new_feature",
+        "predicted": "new_feature",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "affected_feature",
+          "business_goal"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 0,
+        "tokens_in": 7753,
+        "tokens_out": 3384,
+        "llm_latency_ms": 25718.3,
+        "wall_ms": 26262.9,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      }
+    ]
+  },
+  "dev": {
+    "today": "2026-12-13",
+    "model": "openai/gpt-oss-120b",
+    "fallback_model": "openai/gpt-oss-20b",
+    "summary": {
+      "cases": 10,
+      "accuracy": 1.0,
+      "per_class": {
+        "bug": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 3
+        },
+        "new_feature": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 2
+        },
+        "enhancement": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 2
+        },
+        "config_or_ops": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 2
+        },
+        "duplicate": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "support": 1
+        }
+      },
+      "confusion": {
+        "bug": {
+          "bug": 3
+        },
+        "new_feature": {
+          "new_feature": 2
+        },
+        "enhancement": {
+          "enhancement": 2
+        },
+        "config_or_ops": {
+          "config_or_ops": 2
+        },
+        "duplicate": {
+          "duplicate": 1
+        }
+      },
+      "avg_clarification_turns": 1.0,
+      "redundant_questions_total": 0,
+      "guard_dropped_repeats_total": 4,
+      "escalated": 0,
+      "errors": 0,
+      "avg_llm_calls": 3.0,
+      "avg_tokens_in": 433,
+      "avg_tokens_out": 115,
+      "avg_llm_latency_ms": 477.7,
+      "avg_wall_ms": 2504.4,
+      "cached_calls": 28
+    },
+    "cases": [
+      {
+        "id": "C01",
+        "split": "dev",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "finance_report_name",
+          "recent_changes"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 3,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 11.0,
+        "wall_ms": 16968.6,
+        "models": [
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C02",
+        "split": "dev",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "expected_behaviour",
+          "scope_impact",
+          "affected_users",
+          "date_range"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 2,
+        "llm_calls": 4,
+        "cached_calls": 4,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 12.0,
+        "wall_ms": 417.0,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C03",
+        "split": "dev",
+        "expected": "bug",
+        "predicted": "bug",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "date_range",
+          "affected_users",
+          "app_version",
+          "recent_changes"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 4,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 11.1,
+        "wall_ms": 494.3,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C04",
+        "split": "dev",
+        "expected": "config_or_ops",
+        "predicted": "config_or_ops",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "policy_override_allowed",
+          "affected_scope"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 2,
+        "tokens_in": 2276,
+        "tokens_out": 541,
+        "llm_latency_ms": 2469.2,
+        "wall_ms": 2885.0,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C05",
+        "split": "dev",
+        "expected": "config_or_ops",
+        "predicted": "config_or_ops",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "INVESTIGATING",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "minimum_settlement_floor",
+          "discount_application_rule"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 3,
+        "cached_calls": 3,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 11.9,
+        "wall_ms": 459.2,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C06",
+        "split": "dev",
+        "expected": "duplicate",
+        "predicted": "duplicate",
+        "correct": true,
+        "duplicate_of": "TKT-0142",
+        "flags": [],
+        "final_state": "CLOSED",
+        "clarification_turns": 1,
+        "questions_asked": [
+          "duplicate_of_ticket",
+          "scope_impact"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 2,
+        "llm_calls": 3,
+        "cached_calls": 3,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 9.1,
+        "wall_ms": 333.5,
+        "models": [
+          "openai/gpt-oss-20b",
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C07",
+        "split": "dev",
+        "expected": "enhancement",
+        "predicted": "enhancement",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 2,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 5.3,
+        "wall_ms": 202.9,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C08",
+        "split": "dev",
+        "expected": "enhancement",
+        "predicted": "enhancement",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 1,
+        "tokens_in": 2055,
+        "tokens_out": 611,
+        "llm_latency_ms": 2226.9,
+        "wall_ms": 2505.3,
+        "models": [
+          "openai/gpt-oss-120b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C09",
+        "split": "dev",
+        "expected": "new_feature",
+        "predicted": "new_feature",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 2,
+        "questions_asked": [
+          "affected_feature",
+          "business_goal",
+          "scope_impact",
+          "data_sources"
+        ],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 4,
+        "cached_calls": 4,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 14.6,
+        "wall_ms": 551.6,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      },
+      {
+        "id": "C10",
+        "split": "dev",
+        "expected": "new_feature",
+        "predicted": "new_feature",
+        "correct": true,
+        "duplicate_of": null,
+        "flags": [],
+        "final_state": "PM_DRAFTING",
+        "clarification_turns": 0,
+        "questions_asked": [],
+        "redundant_questions": 0,
+        "guard_dropped_repeats": 0,
+        "llm_calls": 2,
+        "cached_calls": 2,
+        "tokens_in": 0,
+        "tokens_out": 0,
+        "llm_latency_ms": 6.2,
+        "wall_ms": 227.0,
+        "models": [
+          "openai/gpt-oss-120b",
+          "openai/gpt-oss-20b"
+        ],
+        "error": null
+      }
+    ]
+  }
+}

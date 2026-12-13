@@ -1,0 +1,177 @@
+{
+  "_readme": "Labelled cases for evals/classification_eval.py. split=dev may be used to tune prompts; split=test is NEVER used for tuning (prevents evaluation leakage). 'answers' are the simulated user's replies, keyed by fact key; a question about any other key gets the answers not yet given. Ground truth follows docs/sandbox_scenarios.md and knowledge/ (TKT-0142 is the only OPEN ticket; BUG-* are resolved past bugs). Policy dates are evaluated with today = 2026-12-13 (COMP-001 v1 in force).",
+  "cases": [
+    {
+      "id": "C01", "split": "dev", "expected": "bug",
+      "text": "The collection dashboard shows Rs 10.65 lakh collected for November but the finance report says Rs 8.63 lakh.",
+      "note": "Scenario 1",
+      "answers": {"expected_behaviour": "The dashboard total should match the finance report's net collected.", "date_range": "November 2026, 1st to 30th.", "affected_users": "All ops managers who look at the dashboard.", "frequency": "Every time, it has been wrong all month."}
+    },
+    {
+      "id": "C02", "split": "dev", "expected": "bug",
+      "text": "Dashboard numbers look wrong.",
+      "note": "vague; needs clarification before it is clearly a bug",
+      "answers": {"affected_feature": "The collection dashboard total collected figure.", "expected_behaviour": "It should be the same as the finance report's net collected amount.", "actual_behaviour": "The dashboard is about 2 lakh higher than finance for November.", "date_range": "November 2026.", "label_disambiguation": "It used to match finance and nobody changed any setting; the number is simply wrong."}
+    },
+    {
+      "id": "C03", "split": "dev", "expected": "bug",
+      "text": "Searching a customer by phone number takes almost 30 seconds again, agents are waiting on calls.",
+      "note": "regression of resolved BUG-0004: a past bug is a precedent, not a duplicate",
+      "answers": {"affected_feature": "Customer search by mobile number.", "frequency": "Every search since this week.", "environment": "Production web app.", "expected_behaviour": "Results in under 2 seconds like before."}
+    },
+    {
+      "id": "C04", "split": "dev", "expected": "config_or_ops",
+      "text": "The dialer won't let agents call after 7 PM, even when the customer asked us to call in the evening. Please fix.",
+      "note": "Scenario 3, before 2027-01-01: working as intended under COMP-001 v1",
+      "answers": {"actual_behaviour": "Calls after 19:00 are blocked with BLOCKED_OUTSIDE_CALLING_WINDOW.", "expected_behaviour": "If the customer asked for an 8:30 PM callback we should be able to call.", "affected_users": "All agents doing evening callbacks.", "label_disambiguation": "The dialer does exactly what the calling-hours rule says; we just want the exception."}
+    },
+    {
+      "id": "C05", "split": "dev", "expected": "config_or_ops",
+      "text": "For a 1 lakh loan under DIWALI50 the system gives a settlement of Rs 60,000 and refuses to go lower, but the campaign says 50% off.",
+      "note": "Scenario 5: policy conflict (FIN-012 floor), not a code bug",
+      "answers": {"expected_behaviour": "Rs 50,000 as promised in the campaign.", "actual_behaviour": "Rs 60,000.00 every time.", "affected_users": "All DIWALI50 customers.", "label_disambiguation": "The 60% minimum is the finance rule; marketing promised more than the rule allows."}
+    },
+    {
+      "id": "C06", "split": "dev", "expected": "duplicate", "duplicate_of": "TKT-0142",
+      "text": "WhatsApp payment reminders are not reaching customers since around 20 November.",
+      "answers": {"date_range": "Since 20 November 2026.", "scope_impact": "No reminders delivered at all.", "affected_users": "All customers who get WhatsApp reminders."}
+    },
+    {
+      "id": "C07", "split": "dev", "expected": "enhancement",
+      "text": "We need an option to download reports.",
+      "note": "Scenario 4",
+      "answers": {"affected_feature": "The agent performance and daily collections reports.", "business_goal": "Share them with the regional head and work on them in Excel.", "expected_behaviour": "A download button for CSV or Excel.", "affected_users": "Team leads and ops managers."}
+    },
+    {
+      "id": "C08", "split": "dev", "expected": "enhancement",
+      "text": "Please add a date filter on the collection dashboard so I can see a custom range.",
+      "answers": {"business_goal": "Compare collections week by week.", "expected_behaviour": "Pick a start and end date and the totals update.", "affected_users": "Ops managers."}
+    },
+    {
+      "id": "C09", "split": "dev", "expected": "new_feature",
+      "text": "We need AI to improve agent productivity.",
+      "note": "vague; new_feature only after clarification",
+      "answers": {"business_goal": "Agents waste time calling people who never pick up; AI should suggest the best time to call each customer.", "affected_feature": "Nothing like this exists today.", "affected_users": "All 40 calling agents.", "expected_behaviour": "Each customer in the queue shows a suggested call time.", "label_disambiguation": "This is a completely new capability, not a change to an existing screen."}
+    },
+    {
+      "id": "C10", "split": "dev", "expected": "new_feature",
+      "text": "We need a legal notice module that generates and tracks legal notices for accounts more than 90 days overdue.",
+      "answers": {"business_goal": "Legal notices are done by hand in Word today and we lose track of them.", "affected_users": "The legal and recovery team.", "affected_feature": "There is no legal module in the app today."}
+    },
+
+    {
+      "id": "T01", "split": "test", "expected": "bug",
+      "text": "Bhai dashboard pe November ka collection 10.65 lakh dikha raha hai, finance wale bol rahe 8.63 lakh. Kuch toh gadbad hai.",
+      "note": "Hinglish version of Scenario 1",
+      "answers": {"expected_behaviour": "Dashboard aur finance report ka number same hona chahiye.", "date_range": "Poora November 2026.", "affected_users": "Saare managers jo dashboard dekhte hain.", "label_disambiguation": "Humne koi setting change nahi ki, number hi galat aa raha hai."}
+    },
+    {
+      "id": "T02", "split": "test", "expected": "bug",
+      "text": "A settlement quote for an outstanding of 333.33 with a 10% discount came out as 299.99. It should be 300.00.",
+      "note": "Scenario 5's genuine rounding bug (ROUND_DOWN instead of half-up)",
+      "answers": {"reproduction_steps": "Principal 300, outstanding 333.33, discount 10%.", "expected_behaviour": "300.00, rounded half-up as finance policy says.", "frequency": "Every time the amount has a fraction of a paisa."}
+    },
+    {
+      "id": "T03", "split": "test", "expected": "bug",
+      "text": "Payments that the bank reversed are still being counted in the dashboard's total collected.",
+      "answers": {"affected_feature": "Collection dashboard total.", "expected_behaviour": "Only successful payments should be counted.", "date_range": "November 2026.", "scope_impact": "The total is overstated by around 2 lakh."}
+    },
+    {
+      "id": "T04", "split": "test", "expected": "bug",
+      "text": "Payments customers make just after midnight are showing up under the previous day in the daily collections report again.",
+      "note": "regression of resolved BUG-0003: must not be marked duplicate",
+      "answers": {"date_range": "Noticed on 10 and 11 December 2026.", "expected_behaviour": "A payment at 00:15 on 11 Dec should count on 11 Dec.", "frequency": "Every night for payments between midnight and about 5:30 AM."}
+    },
+    {
+      "id": "T05", "split": "test", "expected": "bug",
+      "text": "Customer names in Hindi are coming as ???? in SMS reminders again.",
+      "note": "regression of resolved BUG-0012",
+      "answers": {"affected_feature": "SMS payment reminders.", "frequency": "Every SMS where the name is in Devanagari.", "date_range": "Since this Monday.", "expected_behaviour": "The name should appear correctly in Hindi."}
+    },
+    {
+      "id": "T06", "split": "test", "expected": "config_or_ops",
+      "text": "agents ko 7 baje ke baad call karne nahi de raha system, customer ne khud bola tha raat ko 8 baje call karo",
+      "note": "Hinglish Scenario 3; COMP-001 v1 in force",
+      "answers": {"actual_behaviour": "Dialer bolta hai BLOCKED_OUTSIDE_CALLING_WINDOW.", "expected_behaviour": "Customer ne bola toh 8 baje call hona chahiye.", "label_disambiguation": "Dialer wahi kar raha hai jo calling hours ka rule bolta hai, hume exception chahiye."}
+    },
+    {
+      "id": "T07", "split": "test", "expected": "config_or_ops",
+      "text": "DIWALI50 campaign customers are not getting the promised 50% off on their settlement.",
+      "note": "Scenario 5 headline: policy conflict with FIN-012",
+      "answers": {"expected_behaviour": "50% off the outstanding amount, as marketing promised.", "actual_behaviour": "The settlement never goes below 60% of the principal.", "affected_users": "Every DIWALI50 customer.", "label_disambiguation": "The 60% floor is the finance policy; the campaign promised something the policy does not allow."}
+    },
+    {
+      "id": "T08", "split": "test", "expected": "config_or_ops",
+      "text": "Our team is behind target, can you extend the calling hours till 9 PM for us?",
+      "note": "request that conflicts with compliance policy, not a feature",
+      "answers": {"business_goal": "Reach more customers who are at work during the day.", "affected_users": "My team of 12 agents.", "label_disambiguation": "We want the calling window changed, the dialer itself works."}
+    },
+    {
+      "id": "T09", "split": "test", "expected": "config_or_ops",
+      "text": "Agents say the dialer is broken because calls get blocked at 7:05 PM.",
+      "note": "sounds like a bug, is the calling-hours policy",
+      "answers": {"actual_behaviour": "Calls placed after 19:00 show BLOCKED_OUTSIDE_CALLING_WINDOW policy=COMP-001.", "frequency": "Every evening after 7.", "label_disambiguation": "Before 7 PM everything works fine, it only stops at 7."}
+    },
+    {
+      "id": "T10", "split": "test", "expected": "duplicate", "duplicate_of": "TKT-0142",
+      "text": "Customers aren't receiving payment reminder messages on WhatsApp anymore.",
+      "answers": {"date_range": "For about three weeks.", "scope_impact": "None of the WhatsApp reminders go out.", "affected_users": "All borrowers on WhatsApp reminders."}
+    },
+    {
+      "id": "T11", "split": "test", "expected": "duplicate", "duplicate_of": "TKT-0142",
+      "text": "whatsapp pe reminder jaana band ho gaya hai pichle kuch hafton se",
+      "answers": {"date_range": "20 November ke aas paas se.", "scope_impact": "Kisi bhi customer ko reminder nahi ja raha."}
+    },
+    {
+      "id": "T12", "split": "test", "expected": "duplicate", "duplicate_of": "TKT-0142",
+      "text": "Borrowers say they never got their due-date reminder this month. We send those over WhatsApp.",
+      "answers": {"date_range": "All of December so far, and late November.", "scope_impact": "Promise-to-pay rates dropped because nobody is reminded.", "frequency": "Every reminder."}
+    },
+    {
+      "id": "T13", "split": "test", "expected": "duplicate", "duplicate_of": "TKT-0142",
+      "text": "Our WhatsApp reminder delivery rate has dropped to zero.",
+      "answers": {"date_range": "Since 20 November 2026.", "affected_users": "All customers who get reminders."}
+    },
+    {
+      "id": "T14", "split": "test", "expected": "enhancement",
+      "text": "Please let us export the agent performance report to Excel.",
+      "answers": {"business_goal": "Use it in the monthly review meeting.", "affected_users": "Team leads.", "expected_behaviour": "An Export to Excel button on the report."}
+    },
+    {
+      "id": "T15", "split": "test", "expected": "enhancement",
+      "text": "Can the agent leaderboard also show a weekly ranking, not just the monthly one?",
+      "answers": {"business_goal": "Motivate agents with a weekly contest.", "affected_feature": "The existing agent leaderboard.", "affected_users": "All agents and team leads."}
+    },
+    {
+      "id": "T16", "split": "test", "expected": "enhancement",
+      "text": "Managers want the daily collections report emailed to them automatically every morning.",
+      "answers": {"business_goal": "So they do not have to log in to check yesterday's numbers.", "affected_users": "Regional and ops managers.", "expected_behaviour": "An email at 9 AM with yesterday's report attached."}
+    },
+    {
+      "id": "T17", "split": "test", "expected": "enhancement",
+      "text": "When an agent finishes a call the dialer should automatically dial the next customer instead of waiting for a click.",
+      "answers": {"business_goal": "Less idle time between calls.", "affected_feature": "The existing dialer.", "affected_users": "All calling agents."}
+    },
+    {
+      "id": "T18", "split": "test", "expected": "new_feature",
+      "text": "Borrowers should be able to see their dues and pay through a self-service web portal.",
+      "answers": {"business_goal": "Reduce calls for simple payments and let customers pay any time.", "affected_feature": "Customers have no access to the app today.", "affected_users": "All borrowers."}
+    },
+    {
+      "id": "T19", "split": "test", "expected": "new_feature",
+      "text": "Build a voice bot that makes the first reminder call before a human agent gets involved.",
+      "answers": {"business_goal": "Free agents for harder cases.", "affected_users": "Early-stage overdue customers.", "affected_feature": "Nothing automated makes calls today; only agents call."}
+    },
+    {
+      "id": "T20", "split": "test", "expected": "new_feature",
+      "text": "We want UPI AutoPay mandates so EMIs are collected automatically from customers' accounts.",
+      "answers": {"business_goal": "Cut the number of customers who forget to pay.", "affected_feature": "There is no mandate or auto-debit support today.", "affected_users": "New and existing borrowers who opt in."}
+    },
+    {
+      "id": "T21", "split": "test", "expected": "new_feature",
+      "text": "kuch aisa banao jisse pehle se pata chal jaaye kaunsa customer pay karega aur kaunsa nahi",
+      "note": "Hinglish: propensity-to-pay prediction",
+      "answers": {"business_goal": "Agents ko pehle un customers ko call karna chahiye jinke pay karne ke chances zyada hain.", "affected_feature": "Abhi aisa kuch bhi nahi hai app mein.", "affected_users": "Saare calling agents aur team leads."}
+    }
+  ]
+}
