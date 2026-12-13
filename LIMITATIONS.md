@@ -83,3 +83,24 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - **Workspaces are not cleaned up automatically** (kept for resume and review) under `runtime/workspaces/`.
 - Token limit counts the audit's LLM tokens per session; cached answers count as 0.
 
+## PM agent and demo (v1-demo)
+- **Not built (time):** the FastAPI layer (the Streamlit UI calls the orchestrator in-process), Docker,
+  the full evaluation suite for all agents (only `evals/run_scenarios.py`, the RAG eval and the
+  classification eval exist), a follow-up scheduler for open questions/owners, and delivery validation
+  (the VALIDATING state after a release is never entered). These were cut to make all 5 scenarios
+  demoable by the deadline.
+- **Minimal PM agent:** PRD rejection is not implemented (approve only); conflict detection is one LLM
+  call over the current items (the code only accepts a conflict with an AGREED item key); tickets are the
+  first 3 requirements.
+- **PRD sessions are collaborative:** after classification any role may post a requirement to a
+  feature/enhancement session (that is how a second stakeholder joins); approvals stay RBAC-protected.
+- **UI login is a role dropdown** (no password) for the demo; JWT auth exists in `backend/core/auth.py`
+  but is not wired to the UI.
+- **Offline demo mode replays recorded LLM answers** for the scenario buttons; typing a different message
+  in offline mode has no recorded answer and shows the "model unavailable" message.
+- **Free-tier rate limits:** Groq allows ~8,000 tokens/minute and 200,000 tokens/day per model; one
+  scenario uses 5-40k tokens. Live runs wait on retry-after and fall back to gpt-oss-20b; when both
+  daily quotas are spent the agent pauses (state kept) and the demo uses offline mode.
+- A database created before v1-demo has the old `prd_items` status check (no 'disputed'); delete
+  `runtime/demo/demo.db` to recreate it.
+

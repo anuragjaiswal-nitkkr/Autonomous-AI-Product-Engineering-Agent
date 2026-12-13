@@ -332,3 +332,19 @@ Each entry: approaches considered → rejected → chosen, and why.
   calling, and end with "Reply with the JSON object only". Verified with one diagnostic call (plain JSON).
   The JSON field stays `tool`. The pause/resume path worked as designed during the failures.
 
+## D-037 · Minimal PM agent (v1-demo)
+- PRD = one Pydantic model (problem, users, goals, KPIs with baseline/target, solution + 1-2 alternatives,
+  requirements, edge cases, open questions, acceptance criteria). The prompt forbids inventing baselines:
+  unknown -> "unknown - to measure" + an open question. Vagueness is challenged by the existing clarifier.
+- Versions are append-only (`prd_versions`), requirement rows keep their history (`superseded` is never
+  deleted). A contradiction of an AGREED item is never overwritten: `prd_conflicts` row with both
+  positions, item `disputed`, CONFLICT_REVIEW; pm_stakeholder/admin chooses keep / take new / merge.
+- The LLM only proposes `conflicts_with`; the code accepts it only if it names an agreed item.
+- FSM change: TICKET_OPEN -> PM_DRAFTING (a new requirement after agreement re-opens drafting).
+- **Rejected for time:** separate conflict-detection against policies, follow-up scheduler.
+
+## D-038 · Streamlit UI in-process, offline replay mode (v1-demo)
+- The UI calls the orchestrator and agents directly (no FastAPI) to have a working demo in the time left.
+- "Offline demo mode (FakeLLM replay)" replays the scripted scenario answers (the same ones the tests use)
+  when the Groq quota is exhausted; it is clearly labelled on screen. Tools, workspaces and tests stay real.
+
