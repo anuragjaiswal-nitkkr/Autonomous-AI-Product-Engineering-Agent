@@ -272,3 +272,63 @@ Each entry: approaches considered → rejected → chosen, and why.
 - Tuning done on dev only: route-only clarifier focus, canonical keys, enhancement-vs-new_feature rule
   ("does the product AREA exist?"), duplicate_of required. Dev went 0.80 → 1.00 accuracy and 2.9 → 1.0
   clarification turns; test was run once afterwards: 0.857.
+
+## D-032 · Bug agent: bounded ReAct loop over a tool registry (Stage 4)
+- **Chosen:** each turn the LLM returns `AgentDecision` = one `next_action` (tool + args) OR a `conclusion`
+  (the report). Code runs the tool through ONE registry: FSM check -> Pydantic args -> fault hook -> run ->
+  truncate (3,000 chars) -> audit row. Limits: 12 tool calls and 150k tokens per session; hitting either is
+  audited (`agent_limit_reached`) and escalates with the steps found so far.
+- **Rejected:** LangChain/LangGraph agents (forbidden; and hide the loop); native function calling (Groq
+  gpt-oss + JSON mode is simpler to validate and to fake in tests).
+- Every step, attempt and report is saved in SQLite before the next LLM call, so an LLM outage pauses the
+  agent (`agent_paused`, state + workspace kept) and `run()` resumes without redoing steps.
+
+## D-033 · The report must pass the verifier; policy reclassification is deterministic (Stage 4)
+- Evidence = {step, exact quote}; the quote must appear in that step's output. Numbers and `[doc:KEY]`
+  citations go through the Stage 2 verifier against the tool outputs. One repair call; still failing ->
+  flag `unverified_report`, confidence x 0.7; below 0.6 -> ESCALATED.
+- If the verified report says "intentional policy" or "config change" while the label is `bug`, the code
+  reclassifies to `config_or_ops` (history keeps the old label and the evidence; FSM INVESTIGATING ->
+  CLASSIFIED -> INVESTIGATING) WITHOUT another LLM call: the verified report already is the evidence.
+- Code guard: `is_intentional_policy` + `patch` is never patched (`patch_blocked_policy` -> ESCALATED).
+
+## D-034 · Patches are search/replace edits on an isolated git workspace (Stage 4)
+- **Chosen:** `{file, old_text, new_text}` where old_text must occur exactly once. **Rejected:** unified
+  diffs (LLMs get hunk line numbers wrong; one bad hunk fails the whole patch). Several edits to one file
+  chain on the edited text (bug found by the Scenario 5 test: the 2nd edit used to overwrite the 1st).
+- Each session gets `runtime/workspaces/<id>/` (copy of sandbox_app, git baseline commit, branch
+  `fix/<id>`, own seeded DB). Every attempt starts from `git reset --hard <baseline>`. `sandbox_app/` is
+  never written; tests hash it before/after.
+- **Protected tests in code:** SHA-256 of every existing test file is stored in the app DB (outside the
+  workspace). Editing one -> `attempted_test_tampering`; a changed/deleted one also blocks test runs and PRs.
+  New files are allowed only as `sandbox_app/tests/test_*.py`. A prompt rule alone could be ignored.
+- Paths: any absolute path (POSIX `/x`, drive `C:/x` or `C:x`, UNC) is refused, and the resolved path must
+  be inside `<workspace>/sandbox_app` (`Path.resolve()` + `is_relative_to`).
+- Read-only DB: SELECT/WITH only, one statement, keyword filter, AND a `mode=ro` connection with
+  `PRAGMA query_only` (two independent layers), 50-row limit.
+
+## D-035 · Max 2 attempts, PR gate, approvals, no auto-deploy (Stage 4)
+- Max patch attempts = 2 (configurable). Attempt 2 sees attempt 1's diff and failing output and must state
+  the wrong assumption. Both fail -> failure-analysis LLM call (conflict type, owners, a "safe partial"
+  change); the partial change is kept only if the full suite is green on a clean copy. ESCALATED with both
+  diffs, failing tests, analysis; engineer + pm notified. Why 2: a third blind try rarely helps and costs quota.
+- `create_pull_request` refuses unless the last full-suite run is green ON THE CURRENT commit, no tampering,
+  non-empty diff. It records an approvals row; real `gh pr create` only behind a flag that is off.
+- Approve PR (engineer/admin) -> ticket "release via the normal deployment process" -> TICKET_OPEN. Nobody
+  can deploy (RBAC `deploy_production` = nobody). Reject needs a comment -> feedback row + knowledge doc
+  (doc_type feedback) -> one more investigation round with the comment; a second rejection -> ESCALATED.
+- Config changes are proposals only (admin approves -> ops ticket). The calling window keys are refused in code.
+
+## D-036 · One end-to-end runner and live-run findings (Stage 4)
+- From Stage 4, `evals/run_scenarios.py` replaces per-stage smoke scripts and explainers (speed rules in
+  CLAUDE.md). `--fake` is the gate; `--live --scenario N --model openai/gpt-oss-20b` for real checks.
+- **Live finding (not eval tuning):** gpt-oss-20b answered the first investigation call with a native tool
+  call, which Groq rejects with HTTP 400 "Tool choice is none, but model called a tool". Changes: that 400
+  is now treated as transient (retry/fallback, like json_validate_failed). That alone did not help: at
+  temperature 0 every retry repeats the same generation. Groq's `failed_generation` showed a call to
+  `repo_browser.run_sandbox_db`, a built-in namespace from gpt-oss training, triggered by a prompt that
+  reads like a coding-agent tool list. **Prompt change (format, not eval tuning):** investigator.md and
+  the loop message now say "actions you may request" instead of "tools", state there is no function
+  calling, and end with "Reply with the JSON object only". Verified with one diagnostic call (plain JSON).
+  The JSON field stays `tool`. The pause/resume path worked as designed during the failures.
+

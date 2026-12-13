@@ -111,7 +111,33 @@ one-doc-one-chunk, reranker measured and kept behind a flag).
   gpt-oss-20b (`scripts/stage3_smoke.py --model openai/gpt-oss-20b`).
 - Classification misses (policy-exception request, auto-dial, hallucinated "existing portal"): see LIMITATIONS.md.
 
-## Next — Stage 4: bug agent
-Investigation tools (logs, code, config, sandbox DB, CLI) allowed in INVESTIGATING; copy the sandbox to
-`runtime/`, generate a patch, run the app's tests on the copy, and only then request approval. Replace the
-`bug_agent` stub.
+## Stage 4 — Bug agent: investigate, patch, test, recover, escalate ✅
+
+**Done**
+- `backend/agents/`: `workspace.py` (per-session git copy of sandbox_app, protected-test hashes, path
+  safety), `tools/` (one registry: read_logs, query_sandbox_db, search_code, read_code, read_config,
+  search_knowledge, apply_patch_isolated, run_sandbox_tests, generate_pr_diff, create_pull_request,
+  propose_config_change), `investigation.py` (bounded ReAct loop + report verification), `patch_flow.py`
+  (attempts, failure analysis, safe partial fix), `bug_agent.py` (acts on the report through the FSM),
+  `review.py` (approve/reject PRs and config changes), `journal.py`, `models.py`, `prompts/`.
+- Orchestrator runs the bug agent after routing (and resumes it in INVESTIGATING / PATCH_TESTING).
+- `evals/run_scenarios.py`: the single end-to-end runner (`--fake` gate, `--live --scenario N --model`).
+- Tests: `tests/stage4/` 40 tests (scenarios 1, 3 x2 dates, 5; RBAC; tampering; read-only SQL; paths;
+  limits; verification; tool/LLM faults with resume; rejected-PR loop). Total **254 passed**.
+- CLAUDE.md: speed rules for Stages 4-6 (no explainers / per-stage smoke scripts; one runner; 20b for live).
+
+**Results (`run_scenarios.py --fake`)**: 1 → AWAITING_APPROVAL then engineer approval → TICKET_OPEN
+(ops_user denied); 3a (2026-12-13) → reclassified config_or_ops, CLOSED citing COMP-001; 3b (2027-02-01) →
+config change pending admin approval, not applied; 5 → 2 failed attempts → ESCALATED (business rule
+conflict, rounding fix kept as a green partial fix). sandbox_app unchanged.
+
+**Live (gpt-oss-20b, Scenario 1)**: first runs failed with HTTP 400 "model called a tool" (gpt-oss
+called its built-in `repo_browser` namespace). Fixed by prompt wording (D-036). The next run completed
+step 1 with plain JSON, then hit 20b's DAILY token limit (retry-after ~600 s) and paused (state kept).
+A full live Scenario 1 run is still to do once the quota resets.
+
+**Decisions:** DECISION_LOG D-032 to D-036. **Known issues:** LIMITATIONS.md "Bug agent".
+
+## Next — Stage 5: PM agent
+Versioned PRDs for enhancements/new features, conflict detection against policies, ownership and
+follow-ups, feedback loop; add Scenarios 2/4 to `evals/run_scenarios.py`.

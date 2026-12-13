@@ -2,8 +2,8 @@
 
 An AI agent that triages user complaints and feature requests, investigates a real sandbox codebase, proposes patches or PRDs, and escalates when business policy conflicts.
 
-**Status:** Work in progress (Stage 3 of 6 done: sandbox app, core infrastructure, orchestration:
-FSM + clarifier + classifier).
+**Status:** Work in progress (Stage 4 of 6 done: sandbox app, core infrastructure,
+orchestration (FSM + clarifier + classifier), bug agent (investigate, patch, test, escalate)).
 
 ## Quick start (Windows, PowerShell)
 
@@ -15,6 +15,8 @@ copy .env.example .env          # then put your Groq key in .env (optional; test
 .\.venv\Scripts\python.exe scripts\smoke_stage1.py   # sandbox app smoke check
 .\.venv\Scripts\python.exe scripts\stage2_smoke.py   # core infra smoke check
 .\.venv\Scripts\python.exe scripts\stage3_smoke.py   # conversations end to end (add --fake for no LLM)
+.\.venv\Scripts\python.exe -u evals\run_scenarios.py --fake   # bug agent: scenarios 1, 3 (2 dates), 5
+.\.venv\Scripts\python.exe -u evals\run_scenarios.py --live --scenario 1 --model openai/gpt-oss-20b
 .\.venv\Scripts\python.exe -m evals.rag_eval         # retrieval evaluation
 .\.venv\Scripts\python.exe -m evals.classification_eval   # classification eval (real LLM, test split)
 ```

@@ -72,3 +72,14 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   both models is resent by the eval/smoke after a wait (that message then appears twice in the transcript).
 - Policy dates use an injected "today" (2026-12-13 in eval and smoke). Behaviour after 2027-01-01
   (COMP-001 v2) is covered by retrieval tests, not by the classification eval.
+
+## Bug agent (Stage 4)
+- **Fake tests prove the plumbing and the safety rules, not the model's judgement.** Tools, workspaces and
+  pytest runs are real; the LLM's choices are scripted. Live quality is checked one scenario at a time.
+- **Policy-vs-bug judgement is the LLM's.** Code enforces the hard rules (no patch for a stated policy, no
+  calling-window change, admin approval), but whether COMP-001 v2 applies is read from retrieved policy text.
+- **Search/replace patches only edit existing text or add new test files**; no renames or deletions.
+- **No real PR by default**; the PR is an approvals row with the diff. `github_pr_enabled` is off.
+- **Workspaces are not cleaned up automatically** (kept for resume and review) under `runtime/workspaces/`.
+- Token limit counts the audit's LLM tokens per session; cached answers count as 0.
+
