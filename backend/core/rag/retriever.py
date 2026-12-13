@@ -54,6 +54,9 @@ class HybridRetriever:
         self.rrf_k = rrf_k
         self.rerank_candidates = rerank_candidates
         self.reranker_enabled = reranker_enabled
+        # One-entry memo: category-aware retrieval runs ~6 searches for the SAME query, so the
+        # query is embedded once instead of six times. (query text, full dense ranking)
+        self._last_dense: tuple[str, list[tuple[str, float]]] | None = None
 
     @classmethod
     def from_settings(cls, conn: sqlite3.Connection, settings: Settings) -> "HybridRetriever":
@@ -76,9 +79,12 @@ class HybridRetriever:
         mode: Mode = "hybrid",
         rerank: bool | None = None,
         include_superseded: bool = False,
+        doc_types: tuple[str, ...] | None = None,
     ) -> list[SearchResult]:
         effective_ids = {doc.id for doc in self.docs if is_effective(doc, as_of, self.by_id)}
         visible = set(self.by_id) if include_superseded else effective_ids
+        if doc_types is not None:
+            visible = {doc_id for doc_id in visible if self.by_id[doc_id].doc_type in doc_types}
 
         if mode == "bm25":
             ranked = self._bm25_ranked(query, visible)
@@ -96,12 +102,24 @@ class HybridRetriever:
         top = ranked[:k]
         return self._with_conflicts(top, effective_ids, visible)
 
+    def retrieve_by_type(
+        self, query: str, doc_types: tuple[str, ...], k: int = 3, *, as_of: date, rerank: bool | None = None,
+    ) -> list[SearchResult]:
+        """Category-aware retrieval: rank ONLY documents of the given types.
+
+        Searching each category separately means a highly relevant policy cannot be pushed out
+        of the top k by past bugs that merely share words with the query.
+        """
+        return self.search(query, k, as_of=as_of, doc_types=doc_types, rerank=rerank)
+
     # ---------------------------------------------------------------- helpers
     def _bm25_ranked(self, query: str, visible: set[str]) -> list[tuple[str, float]]:
         return [(doc_id, score) for doc_id, score in self.bm25.rank(query) if doc_id in visible]
 
     def _dense_ranked(self, query: str, visible: set[str]) -> list[tuple[str, float]]:
-        return [(doc_id, score) for doc_id, score in self.dense.rank(query, self.embedder) if doc_id in visible]
+        if self._last_dense is None or self._last_dense[0] != query:
+            self._last_dense = (query, self.dense.rank(query, self.embedder))
+        return [(doc_id, score) for doc_id, score in self._last_dense[1] if doc_id in visible]
 
     def _rerank(self, query: str, ranked: list[tuple[str, float]]) -> list[tuple[str, float]]:
         if self.reranker is None:
@@ -132,14 +150,17 @@ class HybridRetriever:
         results: list[SearchResult] = []
         returned = [doc_id for doc_id, _ in top]
         scores = dict(top)
-        # Bring in the other side of any conflict, even if it did not rank in the top k.
+        # Bring in the other side of any conflict, even if it did not rank in the top k
+        # (only if it is visible, e.g. of a requested doc_type).
         for doc_id in list(returned):
             for partner in self._conflict_partners(self.by_id[doc_id], effective_ids):
                 if partner not in returned and partner in visible:
                     returned.append(partner)
                     scores[partner] = 0.0
         for doc_id in returned:
-            partners = [p for p in self._conflict_partners(self.by_id[doc_id], effective_ids) if p in returned]
+            # Flag every effective conflict partner, even one outside this result list, so a
+            # category-filtered search still says "FIN-012 conflicts with CAMP-DIWALI50".
+            partners = self._conflict_partners(self.by_id[doc_id], effective_ids)
             results.append(SearchResult(
                 doc=self.by_id[doc_id], score=scores[doc_id], is_effective=doc_id in effective_ids,
                 conflict=bool(partners), conflicts_with=partners,
