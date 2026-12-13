@@ -1,7 +1,7 @@
 """What happens after classification: move through the FSM and hand over to the right handler.
 
-The bug agent (Stage 4) and PM agent (Stage 5) do not exist yet, so their handlers are clearly
-named stubs that record where the session was routed.
+Routing only records where the session went. The bug agent (Stage 4) is then run by the
+orchestrator when one is attached; the PM agent (Stage 5) is still a clearly named stub.
 """
 
 import sqlite3

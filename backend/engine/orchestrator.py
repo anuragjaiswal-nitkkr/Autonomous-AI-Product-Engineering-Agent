@@ -5,7 +5,9 @@ handle_message(session_id, user, text):
   2. RBAC              create_request (first message) / answer_clarification (later), own session only
   3. load              state, facts, rounds; save the user message
   4. retrieve          category-aware RAG (policies, open tickets, past bugs, PRDs, docs, feedback)
-  5. state handler     NEW/CLARIFYING -> clarify -> classify -> route; later states -> stub reply
+  5. state handler     NEW/CLARIFYING -> clarify -> classify -> route (bug/config_or_ops: the bug agent
+                       runs right away if one is attached); INVESTIGATING/PATCH_TESTING -> resume the bug
+                       agent; other later states -> stub reply
   6. verify            the factual part of the reply (classification rationale) must be grounded
   7. persist + audit   assistant message saved; one audit row per step with latency and tokens
 LLM failures (any LLMError: unavailable, invalid output, API error) keep the session state, tell the user, and are audited.
@@ -17,7 +19,7 @@ import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from backend.core import audit
 from backend.core.auth import User
@@ -34,6 +36,9 @@ from backend.engine.classifier import (
 )
 from backend.engine.handlers import route
 from backend.engine.knowledge import KnowledgeBase, TypedContext
+
+if TYPE_CHECKING:   # imported only for type hints: the agent package imports the engine, not the other way
+    from backend.agents.bug_agent import BugAgent
 
 REFUSAL = ("I can't help with that request. I can help with problems or feature requests about the "
            "Collections & Dialer app; please describe what you are seeing or what you need.")
@@ -83,6 +88,7 @@ class Orchestrator:
         today: Callable[[], date],          # injected clock: which policy versions are in force
         max_input_chars: int = 4000,
         max_rounds: int = MAX_ROUNDS,
+        bug_agent: "BugAgent | None" = None,   # Stage 4; None = keep the Stage 3 routing stub
     ) -> None:
         self.conn = conn
         self.llm = llm
@@ -90,6 +96,7 @@ class Orchestrator:
         self.today = today
         self.max_input_chars = max_input_chars
         self.max_rounds = max_rounds
+        self.bug_agent = bug_agent
 
     # ------------------------------------------------------------------ sessions
     def create_session(self, user: User, title: str) -> int:
@@ -99,6 +106,11 @@ class Orchestrator:
         audit.log_event(self.conn, "session_created", actor=user.username, session_id=session_id,
                         payload={"title": title})
         return session_id
+
+    def _as_of(self, session_id: int) -> date:
+        """The session's 'today' (sessions.as_of, set for what-if checks), else the injected clock."""
+        as_of = self._session(session_id).get("as_of")
+        return date.fromisoformat(as_of) if as_of else self.today()
 
     def _session(self, session_id: int) -> dict[str, Any]:
         row = self.conn.execute("SELECT * FROM sessions WHERE id = ?", (session_id,)).fetchone()
@@ -141,7 +153,7 @@ class Orchestrator:
 
         # 4. category-aware retrieval on the original request + latest message
         query = request_text if turn == 1 else f"{request_text}\n{text}"
-        context = self.knowledge.retrieve(query, as_of=self.today())
+        context = self.knowledge.retrieve(query, as_of=self._as_of(session_id))
         trace.step("retrieve", docs=context.doc_ids()[::2])
 
         # 5. state handler (LLM failures are caught here and never lose the session)
@@ -149,7 +161,7 @@ class Orchestrator:
             if state in ("NEW", "CLARIFYING"):
                 result = self._clarify_then_classify(session_id, user, request_text, context, turn, trace)
             else:
-                result = self._later_state_reply(session_id, state)
+                result = self._later_state_reply(session_id, state, trace)
         except LLMError as error:   # LLMUnavailable, LLMOutputInvalid, or a non-retryable API error
             audit.log_event(self.conn, "turn_failed", actor=user.username, session_id=session_id,
                             payload={"error_type": type(error).__name__, "error": str(error)[:300],
@@ -231,6 +243,7 @@ class Orchestrator:
         next_step = route(self.conn, session_id, classification, "orchestrator", user, turn,
                           f"classified as {classification.label} ({classification.confidence:.2f})")
         trace.step("route", label=classification.label)
+        agent_reply = self._run_bug_agent(session_id, trace)
 
         # 6. verify the factual part of the reply (the rationale) against the same evidence
         # (classify() already ran verify_answer with the full evidence; we surface the result here)
@@ -239,11 +252,24 @@ class Orchestrator:
                    unsupported_numbers=verification.unsupported_numbers)
         caveat = "" if verification.passed else " (Note: part of this explanation could not be verified.)"
         reply = (f"I've classified this as **{classification.label}**. {classification.rationale}{caveat}\n\n"
-                 f"{next_step}")
+                 f"{next_step}" + (f"\n\n{agent_reply}" if agent_reply else ""))
         return TurnResult(reply, fsm.current_state(self.conn, session_id), classification.label,
                           classification.confidence, evidence=evidence)
 
-    def _later_state_reply(self, session_id: int, state: str) -> TurnResult:
+    def _run_bug_agent(self, session_id: int, trace: _Trace) -> str | None:
+        """Run the bug agent if one is attached and the session is in one of its states."""
+        state = fsm.current_state(self.conn, session_id)
+        if self.bug_agent is None or state not in ("INVESTIGATING", "PATCH_TESTING"):
+            return None
+        result = self.bug_agent.run(session_id)
+        trace.step("bug_agent", fsm_state=result.fsm_state, paused=result.paused, approval_id=result.approval_id)
+        return result.message
+
+    def _later_state_reply(self, session_id: int, state: str, trace: _Trace | None = None) -> TurnResult:
+        if trace is not None:
+            agent_reply = self._run_bug_agent(session_id, trace)
+            if agent_reply:
+                return TurnResult(agent_reply, fsm.current_state(self.conn, session_id))
         reply = (f"Thanks, I've added this to the request. It is currently in state {state}, which is "
                  "handled by a later stage of the agent.")
         return TurnResult(reply, state)
@@ -262,7 +288,7 @@ class Orchestrator:
         """Re-run classification with new evidence (e.g. from investigation) and re-route via the FSM."""
         session = self._session(session_id)
         request_text = memory.get_messages(self.conn, session_id)[0]["content"]
-        context = self.knowledge.retrieve(f"{request_text}\n{new_evidence}", as_of=self.today())
+        context = self.knowledge.retrieve(f"{request_text}\n{new_evidence}", as_of=self._as_of(session_id))
         classification = classify(self.llm, self.conn, session_id, request_text, context, new_evidence)
         save_classification(self.conn, session_id, classification, actor, reason,
                             previous_label=session["classification"] or "none", new_evidence=new_evidence)
