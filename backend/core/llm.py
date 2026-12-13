@@ -360,6 +360,10 @@ class GroqClient(LLMClient):
             # Groq's JSON mode rejected the model's output (seen with gpt-oss): a bad sample, not a bad
             # request, so retrying or falling back to the other model usually succeeds.
             raise LLMTransientError("HTTP 400 json_validate_failed (model produced invalid JSON)")
+        if status == 400 and "model called a tool" in str(error_info):
+            # gpt-oss sometimes emits a native function call although no tools were sent (seen in the
+            # Stage 4 live run, whose prompt lists "tools"): also a bad sample, so retry / fall back.
+            raise LLMTransientError("HTTP 400 model emitted a native tool call (not allowed here)")
         if status != 200:
             raise LLMError(f"HTTP {status} (not retryable): {str(body.get('error', body))[:300]}")
 
@@ -397,6 +401,9 @@ class FakeLLM(LLMClient):
         self.calls: list[list[Message]] = []
 
     def _complete(self, messages: list[Message], json_mode: bool, session_id: int | None) -> Completion:
+        if self.faults.should_fire("llm_timeout"):
+            # FakeLLM has no retries or fallback, so a timeout means "the LLM is unavailable right now"
+            raise LLMUnavailable("request timed out (injected fault)")
         self.calls.append(messages)
         last_user = next((m["content"] for m in reversed(messages) if m["role"] == "user"), "")
         text = next((reply for key, reply in self._by_key.items() if key in last_user), None)

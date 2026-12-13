@@ -226,6 +226,16 @@ def test_groq_json_validate_failed_is_retried(tmp_path: Path, conn: sqlite3.Conn
     assert len(sleeps) == 1 and len(transport.requests) == 2
 
 
+def test_groq_hallucinated_native_tool_call_is_retried(tmp_path: Path, conn: sqlite3.Connection) -> None:
+    """Seen live in Stage 4: gpt-oss emits a native tool call although none were offered -> retry."""
+    rejected = (400, {"error": {"message": "Tool choice is none, but model called a tool",
+                                "type": "invalid_request_error"}})
+    transport = FakeTransport([rejected, ok("plain JSON this time")])
+    client, sleeps = _groq(tmp_path, conn, transport)
+    assert client.chat(MESSAGES).text == "plain JSON this time"
+    assert len(transport.requests) == 2
+
+
 def test_groq_without_key_is_unavailable(tmp_path: Path, conn: sqlite3.Connection) -> None:
     client, _ = _groq(tmp_path, conn, FakeTransport([]), groq_api_key=None)
     with pytest.raises(LLMUnavailable, match="GROQ_API_KEY"):
