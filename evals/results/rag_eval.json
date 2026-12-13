@@ -1,34 +1,125 @@
 {
-  "as_of": "2026-12-01",
-  "queries": 16,
-  "configs": {
-    "bm25_only": {
-      "recall@3": 1.0,
-      "recall@5": 1.0,
-      "mrr": 0.927,
-      "avg_latency_ms": 0.4,
-      "queries_with_no_hit_in_top3": []
+  "typed_k_per_group": 2,
+  "sets": {
+    "core": {
+      "queries": 16,
+      "flat": {
+        "bm25_only": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.927,
+          "avg_latency_ms": 0.6,
+          "queries_with_no_hit_in_top3": []
+        },
+        "faiss_only": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.854,
+          "avg_latency_ms": 19.4,
+          "queries_with_no_hit_in_top3": []
+        },
+        "hybrid_rrf": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 0.969,
+          "avg_latency_ms": 19.9,
+          "queries_with_no_hit_in_top3": []
+        },
+        "hybrid_rrf_reranker": {
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr": 1.0,
+          "avg_latency_ms": 310.8,
+          "queries_with_no_hit_in_top3": []
+        }
+      },
+      "typed": {
+        "typed_hybrid": {
+          "recall@ctx": 1.0,
+          "group_mrr": 1.0,
+          "avg_context_docs": 9.0,
+          "avg_latency_ms": 16.6,
+          "queries_missing_an_expected_doc": []
+        },
+        "typed_hybrid_reranker": {
+          "recall@ctx": 1.0,
+          "group_mrr": 1.0,
+          "avg_context_docs": 9.0,
+          "avg_latency_ms": 572.4,
+          "queries_missing_an_expected_doc": []
+        }
+      }
     },
-    "faiss_only": {
-      "recall@3": 1.0,
-      "recall@5": 1.0,
-      "mrr": 0.854,
-      "avg_latency_ms": 15.6,
-      "queries_with_no_hit_in_top3": []
-    },
-    "hybrid_rrf": {
-      "recall@3": 1.0,
-      "recall@5": 1.0,
-      "mrr": 0.969,
-      "avg_latency_ms": 16.5,
-      "queries_with_no_hit_in_top3": []
-    },
-    "hybrid_rrf_reranker": {
-      "recall@3": 1.0,
-      "recall@5": 1.0,
-      "mrr": 1.0,
-      "avg_latency_ms": 314.3,
-      "queries_with_no_hit_in_top3": []
+    "hard": {
+      "queries": 10,
+      "flat": {
+        "bm25_only": {
+          "recall@3": 0.55,
+          "recall@5": 0.55,
+          "mrr": 0.637,
+          "avg_latency_ms": 0.6,
+          "queries_with_no_hit_in_top3": [
+            "can my team ring borrowers late in the evening if they ask us to? (as_of 2027-02-01)",
+            "agents keep phoning the same person again and again (as_of 2026-12-01)",
+            "is anything planned for sending numbers to managers automatically every week? (as_of 2026-12-01)",
+            "texts in the regional language look broken (as_of 2026-12-01)"
+          ]
+        },
+        "faiss_only": {
+          "recall@3": 0.75,
+          "recall@5": 0.9,
+          "mrr": 0.837,
+          "avg_latency_ms": 14.2,
+          "queries_with_no_hit_in_top3": [
+            "agents cannot call customers after 7 PM (as_of 2027-02-01)",
+            "agents keep phoning the same person again and again (as_of 2026-12-01)"
+          ]
+        },
+        "hybrid_rrf": {
+          "recall@3": 0.75,
+          "recall@5": 0.9,
+          "mrr": 0.647,
+          "avg_latency_ms": 14.6,
+          "queries_with_no_hit_in_top3": [
+            "agents keep phoning the same person again and again (as_of 2026-12-01)",
+            "texts in the regional language look broken (as_of 2026-12-01)"
+          ]
+        },
+        "hybrid_rrf_reranker": {
+          "recall@3": 0.9,
+          "recall@5": 0.9,
+          "mrr": 0.811,
+          "avg_latency_ms": 327.5,
+          "queries_with_no_hit_in_top3": [
+            "agents keep phoning the same person again and again (as_of 2026-12-01)"
+          ]
+        }
+      },
+      "typed": {
+        "typed_hybrid": {
+          "recall@ctx": 0.8,
+          "group_mrr": 0.8,
+          "avg_context_docs": 9.0,
+          "avg_latency_ms": 16.9,
+          "queries_missing_an_expected_doc": [
+            "agents keep phoning the same person again and again (as_of 2026-12-01)",
+            "texts in the regional language look broken (as_of 2026-12-01)"
+          ]
+        },
+        "typed_hybrid_reranker": {
+          "recall@ctx": 0.9,
+          "group_mrr": 0.85,
+          "avg_context_docs": 9.0,
+          "avg_latency_ms": 588.2,
+          "queries_missing_an_expected_doc": [
+            "agents keep phoning the same person again and again (as_of 2026-12-01)"
+          ]
+        }
+      }
     }
+  },
+  "seven_pm_policy_rank_after_v2": {
+    "flat_hybrid_rank": 2,
+    "typed_rank_in_policies_group": 1
   }
 }
