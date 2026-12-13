@@ -62,9 +62,9 @@ def test_tables_are_consistent() -> None:
 
 @pytest.mark.parametrize(("state", "tool", "allowed"), [
     ("INVESTIGATING", "read_logs", True),
-    ("INVESTIGATING", "apply_patch_to_copy", False),
-    ("PATCH_TESTING", "apply_patch_to_copy", True),
-    ("CLARIFYING", "run_tests", False),
+    ("INVESTIGATING", "apply_patch_isolated", False),
+    ("PATCH_TESTING", "apply_patch_isolated", True),
+    ("CLARIFYING", "run_sandbox_tests", False),
     ("CLOSED", "search_knowledge", False),
 ])
 def test_tool_permissions_per_state(state: str, tool: str, allowed: bool) -> None:

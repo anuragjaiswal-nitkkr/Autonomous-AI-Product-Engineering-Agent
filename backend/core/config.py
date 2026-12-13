@@ -45,6 +45,15 @@ class Settings(BaseSettings):
     reranker_model: str = "cross-encoder/ms-marco-MiniLM-L-6-v2"
     reranker_enabled: bool = False
 
+    # --- Bug agent (Stage 4) ---
+    workspaces_dir: Path = RUNTIME_DIR / "workspaces"
+    agent_max_steps: int = 12                   # tool calls per investigation round
+    agent_max_tokens_per_session: int = 150_000  # all LLM tokens (in + out) for one session
+    agent_max_patch_attempts: int = 2
+    agent_tool_output_chars: int = 3000         # tool output shown to the LLM is cut to this size
+    sandbox_test_timeout_seconds: int = 180
+    github_pr_enabled: bool = False             # real GitHub PRs via `gh`: OFF (approvals table only)
+
     # --- Guardrails / faults ---
     max_input_chars: int = 4000
     faults: str = ""  # e.g. "llm_timeout,db_error:2"  (see backend/core/faults.py)

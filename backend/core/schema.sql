@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     classification TEXT,
     confidence     REAL,
     clarification_rounds INTEGER NOT NULL DEFAULT 0,   -- added in Stage 3 (see db.MIGRATIONS)
+    as_of          TEXT,       -- Stage 4: the "today" this session is judged on (NULL = the real today)
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
@@ -51,6 +52,58 @@ CREATE TABLE IF NOT EXISTS clarification_questions (
     fact_key   TEXT NOT NULL,
     question   TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+-- Stage 4: the bug agent's isolated copy of sandbox_app/ for one session.
+-- protected_json = sha256 of every test file that existed at creation. It is stored HERE, outside the
+-- workspace, so nothing the agent edits inside the workspace can change the list.
+CREATE TABLE IF NOT EXISTS workspaces (
+    session_id      INTEGER PRIMARY KEY REFERENCES sessions(id),
+    path            TEXT NOT NULL,
+    branch          TEXT NOT NULL,
+    baseline_commit TEXT NOT NULL,
+    protected_json  TEXT NOT NULL,
+    created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+-- Stage 4: every investigation step (one tool call chosen by the LLM). Persisted so a paused
+-- investigation resumes exactly where it stopped. round = 0 first time, 1 after a rejected PR.
+CREATE TABLE IF NOT EXISTS agent_steps (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
+    round      INTEGER NOT NULL,
+    step       INTEGER NOT NULL,
+    thought    TEXT NOT NULL,
+    tool       TEXT NOT NULL,
+    args_json  TEXT NOT NULL,
+    ok         INTEGER NOT NULL CHECK (ok IN (0, 1)),
+    output     TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (session_id, round, step)
+);
+
+-- Stage 4: every patch attempt with its diff and test result.
+CREATE TABLE IF NOT EXISTS patch_attempts (
+    id               INTEGER PRIMARY KEY,
+    session_id       INTEGER NOT NULL REFERENCES sessions(id),
+    round            INTEGER NOT NULL,
+    attempt          INTEGER NOT NULL,
+    hypothesis       TEXT NOT NULL,
+    wrong_assumption TEXT,
+    diff             TEXT NOT NULL,
+    tests_passed     INTEGER NOT NULL CHECK (tests_passed IN (0, 1)),
+    test_summary     TEXT NOT NULL,
+    test_output      TEXT NOT NULL,
+    created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+-- Stage 4: investigation and escalation reports (JSON), newest last.
+CREATE TABLE IF NOT EXISTS agent_reports (
+    id          INTEGER PRIMARY KEY,
+    session_id  INTEGER NOT NULL REFERENCES sessions(id),
+    kind        TEXT NOT NULL CHECK (kind IN ('investigation', 'escalation')),
+    report_json TEXT NOT NULL,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
 CREATE TABLE IF NOT EXISTS classification_history (

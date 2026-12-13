@@ -18,7 +18,7 @@ TRANSITIONS: dict[str, set[str]] = {
     "NEW":               {"CLARIFYING", "ESCALATED", "CLOSED"},
     "CLARIFYING":        {"CLASSIFIED", "ESCALATED", "CLOSED"},
     "CLASSIFIED":        {"INVESTIGATING", "PM_DRAFTING", "CLARIFYING", "ESCALATED", "CLOSED"},
-    "INVESTIGATING":     {"PATCH_TESTING", "TICKET_OPEN", "CLASSIFIED", "ESCALATED", "CLOSED"},
+    "INVESTIGATING":     {"PATCH_TESTING", "AWAITING_APPROVAL", "TICKET_OPEN", "CLASSIFIED", "ESCALATED", "CLOSED"},
     "PATCH_TESTING":     {"AWAITING_APPROVAL", "INVESTIGATING", "ESCALATED"},
     "AWAITING_APPROVAL": {"TICKET_OPEN", "INVESTIGATING", "PM_DRAFTING", "ESCALATED", "CLOSED"},
     "PM_DRAFTING":       {"CONFLICT_REVIEW", "AWAITING_APPROVAL", "CLASSIFIED", "ESCALATED"},
@@ -32,19 +32,21 @@ TRANSITIONS: dict[str, set[str]] = {
 STATES: frozenset[str] = frozenset(TRANSITIONS)
 
 # --------------------------------------------------------------------------- TABLE 2: tools per state
-# Note what is missing everywhere: no tool can deploy, and nothing can edit sandbox_app/ in place.
+# Note what is missing everywhere: no tool can deploy, and nothing can edit sandbox_app/ in place
+# (apply_patch_isolated only edits the session's copy under runtime/workspaces/).
 STATE_TOOLS: dict[str, set[str]] = {
     "NEW":               set(),
     "CLARIFYING":        {"search_knowledge", "read_session_facts"},
     "CLASSIFIED":        {"search_knowledge"},
-    "INVESTIGATING":     {"search_knowledge", "read_logs", "read_code", "read_config",
-                          "query_sandbox_db", "run_sandbox_cli"},
-    "PATCH_TESTING":     {"copy_sandbox", "read_code", "apply_patch_to_copy", "run_tests"},
-    "AWAITING_APPROVAL": {"create_approval_request"},
+    "INVESTIGATING":     {"search_knowledge", "read_logs", "search_code", "read_code", "read_config",
+                          "query_sandbox_db", "run_sandbox_tests", "propose_config_change"},
+    "PATCH_TESTING":     {"read_code", "search_code", "apply_patch_isolated", "run_sandbox_tests",
+                          "generate_pr_diff", "create_pull_request"},
+    "AWAITING_APPROVAL": {"generate_pr_diff"},
     "PM_DRAFTING":       {"search_knowledge", "draft_prd", "detect_conflicts"},
     "CONFLICT_REVIEW":   {"detect_conflicts", "notify_stakeholders"},
     "TICKET_OPEN":       {"create_ticket", "notify_stakeholders"},
-    "VALIDATING":        {"run_tests", "run_sandbox_cli"},
+    "VALIDATING":        {"run_sandbox_tests"},
     "REOPENED":          {"search_knowledge", "read_session_facts"},
     "ESCALATED":         {"notify_stakeholders"},
     "CLOSED":            set(),

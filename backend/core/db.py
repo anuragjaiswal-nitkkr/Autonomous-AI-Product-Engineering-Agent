@@ -27,6 +27,7 @@ def connect(db_path: Path) -> sqlite3.Connection:
 # existing table, so init_db adds any that are missing: (table, column, definition).
 MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("sessions", "clarification_rounds", "INTEGER NOT NULL DEFAULT 0"),
+    ("sessions", "as_of", "TEXT"),
 )
 
 
