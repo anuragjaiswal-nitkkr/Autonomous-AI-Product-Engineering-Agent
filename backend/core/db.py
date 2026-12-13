@@ -23,9 +23,20 @@ def connect(db_path: Path) -> sqlite3.Connection:
     return conn
 
 
+# Columns added after a table was first created. CREATE TABLE IF NOT EXISTS does not add columns to an
+# existing table, so init_db adds any that are missing: (table, column, definition).
+MIGRATIONS: tuple[tuple[str, str, str], ...] = (
+    ("sessions", "clarification_rounds", "INTEGER NOT NULL DEFAULT 0"),
+)
+
+
 def init_db(conn: sqlite3.Connection) -> None:
-    """Create every table that does not exist yet (safe to call repeatedly)."""
+    """Create every table that does not exist yet and add missing columns (safe to call repeatedly)."""
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    for table, column, definition in MIGRATIONS:
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        if column not in existing:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
 
 @contextmanager

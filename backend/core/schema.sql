@@ -16,6 +16,7 @@ CREATE TABLE IF NOT EXISTS sessions (
     fsm_state      TEXT NOT NULL DEFAULT 'NEW',
     classification TEXT,
     confidence     REAL,
+    clarification_rounds INTEGER NOT NULL DEFAULT 0,   -- added in Stage 3 (see db.MIGRATIONS)
     created_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
     updated_at     TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
@@ -25,6 +26,30 @@ CREATE TABLE IF NOT EXISTS messages (
     session_id INTEGER NOT NULL REFERENCES sessions(id),
     role       TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'tool')),
     content    TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
+);
+
+-- Structured memory: what is already known about a request (Stage 3).
+-- One row per (session, key); a new value for the same key replaces the old one.
+CREATE TABLE IF NOT EXISTS session_facts (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
+    key        TEXT NOT NULL,
+    value      TEXT NOT NULL,
+    source     TEXT NOT NULL CHECK (source IN ('user', 'tool', 'rag', 'assumption', 'human')),
+    turn       INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    UNIQUE (session_id, key)
+);
+
+-- Every clarifying question actually shown to the user (Stage 3). The clarifier guard reads it so the
+-- same fact key is never asked twice, even when the user's answer did not settle it.
+CREATE TABLE IF NOT EXISTS clarification_questions (
+    id         INTEGER PRIMARY KEY,
+    session_id INTEGER NOT NULL REFERENCES sessions(id),
+    round      INTEGER NOT NULL,
+    fact_key   TEXT NOT NULL,
+    question   TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
