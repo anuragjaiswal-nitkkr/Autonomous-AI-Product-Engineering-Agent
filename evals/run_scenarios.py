@@ -10,6 +10,11 @@ Stage 4 scenarios (each starts from a session Stage 3 already classified, to sav
   3a  calls after 7 PM    as_of 2026-12-13: reclassified config_or_ops, CLOSED as intended (COMP-001 v1)
   3b  calls after 7 PM    as_of 2027-02-01: config change proposed for ADMIN approval, never applied
   5   DIWALI50            2 failed patches -> ESCALATED (business conflict, both diffs, safe partial fix)
+PM agent scenarios (full conversations through the orchestrator):
+  2   "We need AI to improve agent productivity": challenged by the clarifier -> new_feature -> PRD v1 ->
+      pm_stakeholder approves (ops_user denied) -> 3 feature tickets -> TICKET_OPEN
+  4   CSV export PRD agreed; admin adds "mask phone numbers" -> contradicts agreed R2 -> CONFLICT_REVIEW
+      (not overwritten) -> pm_stakeholder takes the new position -> PRD v2 -> approved
 
 --fake uses the scripted FakeLLM (tests/stage4/fakes.py) with REAL tools, workspaces and pytest runs; it uses a
 fresh database every time. --live uses Groq with the model from settings (GROQ_MODEL) or --model; its database
@@ -32,6 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from backend.agents import journal  # noqa: E402
 from backend.agents.bug_agent import BugAgent  # noqa: E402
+from backend.agents.pm_agent import PMAgent, approve_prd, current_items, latest_prd, resolve_conflict  # noqa: E402
+from backend.engine.orchestrator import Orchestrator  # noqa: E402
 from backend.agents.review import approve_pull_request  # noqa: E402
 from backend.core import auth, db  # noqa: E402
 from backend.core.config import PROJECT_ROOT, get_settings  # noqa: E402
@@ -43,6 +50,7 @@ from backend.engine.classifier import classification_history  # noqa: E402
 from backend.engine.knowledge import KnowledgeBase  # noqa: E402
 from tests.stage4 import fakes  # noqa: E402
 from tests.stage4.conftest import SANDBOX_DIR, start_session, tree_hash  # noqa: E402
+from tests.stage5 import fakes as pm_fakes  # noqa: E402
 
 EVAL_DIR = PROJECT_ROOT / "runtime" / "evals"
 TODAY = date(2026, 12, 13)
@@ -138,12 +146,66 @@ def run_one(scenario: Scenario, conn: Any, knowledge: KnowledgeBase, settings: A
     return ok, stats
 
 
+def run_pm(key: str, conn: Any, knowledge: KnowledgeBase, settings: Any, users: dict,
+           live: bool) -> tuple[bool, dict[str, Any]]:
+    title = {"2": "Scenario 2: vague AI request -> PRD", "4": "Scenario 4: PRD conflict between stakeholders"}[key]
+    turns = pm_fakes.scenario_2() if key == "2" else pm_fakes.scenario_4_draft()
+    extra = [] if key == "2" else [pm_fakes.scenario_4_conflict_reply()]
+    replies = [r for _role, _text, rs in turns for r in rs] + extra
+    llm: LLMClient = (GroqClient(settings, conn=conn, sleep=rate_limit_sleep) if live
+                      else FakeLLM(responses=replies, conn=conn, cache_enabled=False))
+    orchestrator = Orchestrator(conn, llm, knowledge, today=lambda: TODAY, pm_agent=PMAgent(conn, llm))
+    print(f"\n=== {title} ===", flush=True)
+    started = time.perf_counter()
+    session_id = orchestrator.create_session(users[turns[0][0]], turns[0][1][:50])
+    result = None
+    for role, text, _ in turns:
+        print(f"  {role}: {text}")
+        result = orchestrator.handle_message(session_id, users[role], text)
+        print(f"  agent [{result.fsm_state}]: {result.reply[:500]}")
+    ok = result is not None and result.fsm_state == "AWAITING_APPROVAL"
+
+    def approve() -> str:
+        approval = conn.execute("SELECT id FROM approvals WHERE session_id = ? AND status = 'pending' ORDER BY id DESC",
+                                (session_id,)).fetchone()
+        try:
+            approve_prd(conn, users["ops_user"], approval["id"])
+            print("  [FAIL] ops_user approved a PRD")
+        except PermissionDenied:
+            print("  ops_user PRD approval -> denied (RBAC)")
+        return approve_prd(conn, users["pm_stakeholder"], approval["id"]).fsm_state
+
+    if ok:
+        state = approve()
+        print(f"  pm_stakeholder approval -> {state}; tickets: "
+              f"{[r['title'][:60] for r in conn.execute('SELECT title FROM tickets WHERE session_id = ?', (session_id,))]}")
+        ok = state == "TICKET_OPEN"
+    if ok and key == "4":
+        print(f"  admin: {pm_fakes.S4_CONFLICT}")
+        reply = orchestrator.handle_message(session_id, users["admin"], pm_fakes.S4_CONFLICT)
+        print(f"  agent [{reply.fsm_state}]: {reply.reply[:400]}")
+        ok = reply.fsm_state == "CONFLICT_REVIEW"
+        if ok:
+            conflict = conn.execute("SELECT id FROM prd_conflicts WHERE session_id = ? AND status = 'open'",
+                                    (session_id,)).fetchone()
+            print(f"  pm_stakeholder resolves -> {resolve_conflict(conn, users['pm_stakeholder'], conflict['id'], 'take_new').message}")
+            ok = approve() == "TICKET_OPEN"
+    prd = latest_prd(conn, session_id)
+    if prd:
+        print(f"  PRD v{prd[0]}: {prd[1]['title']}; items: "
+              f"{[(i['item_key'], i['status']) for i in current_items(conn, session_id)]}")
+    stats = {**usage(conn, session_id), "wall_s": time.perf_counter() - started, "steps": 0,
+             "state": fsm.current_state(conn, session_id), "ok": ok}
+    print(f"  [{'PASS' if ok else 'DIFFERENT FROM EXPECTED'}] {key}")
+    return ok, stats
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="End-to-end scenario runner")
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--fake", action="store_true", help="scripted FakeLLM (the stage gate)")
     mode.add_argument("--live", action="store_true", help="real Groq LLM")
-    parser.add_argument("--scenario", choices=["1", "3", "5"], help="run only this scenario (3 = both dates)")
+    parser.add_argument("--scenario", choices=["1", "2", "3", "4", "5"], help="run only this scenario (3 = both dates)")
     parser.add_argument("--limit", type=int, help="run at most N scenario runs")
     parser.add_argument("--model", help="Groq model for this run, e.g. openai/gpt-oss-20b (default: GROQ_MODEL)")
     args = parser.parse_args()
@@ -168,11 +230,17 @@ def main() -> int:
     seed_knowledge(conn, settings.knowledge_dir)
     knowledge = KnowledgeBase.from_settings(conn, settings)
 
-    chosen = [s for s in SCENARIOS if args.scenario is None or s.key.startswith(args.scenario)][:args.limit]
+    keys = [k for k in ("1", "2", "3a", "3b", "4", "5") if args.scenario is None or k.startswith(args.scenario)]
+    keys = keys[:args.limit]
+    chosen = [s for s in SCENARIOS if s.key in keys]
     print(f"LLM: {'Groq ' + settings.groq_model if args.live else 'scripted FakeLLM'}; "
-          f"scenarios: {[s.key for s in chosen]}; database {db_path.name}")
+          f"scenarios: {keys}; database {db_path.name}")
     sandbox_before = tree_hash(SANDBOX_DIR)
-    results = {s.key: run_one(s, conn, knowledge, settings, users, args.live) for s in chosen}
+    results = {}
+    for key in keys:
+        bug = next((s for s in chosen if s.key == key), None)
+        results[key] = (run_one(bug, conn, knowledge, settings, users, args.live) if bug
+                        else run_pm(key, conn, knowledge, settings, users, args.live))
     unchanged = tree_hash(SANDBOX_DIR) == sandbox_before
 
     print("\n=== Summary ===")
