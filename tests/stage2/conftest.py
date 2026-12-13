@@ -53,17 +53,7 @@ def conn(settings: Settings) -> Iterator[sqlite3.Connection]:
     connection.close()
 
 
-# ---- RAG: the embedding model is loaded once per test session (it takes a few seconds)
-@pytest.fixture(scope="session")
-def embedder() -> Embedder:
-    return Embedder(Settings(_env_file=None).embedding_model)
-
-
-@pytest.fixture(scope="session")
-def reranker() -> Reranker:
-    return Reranker(Settings(_env_file=None).reranker_model)
-
-
+# ---- RAG: `embedder` and `reranker` come from tests/conftest.py (loaded once per test session)
 @pytest.fixture(scope="session")
 def retriever(tmp_path_factory: pytest.TempPathFactory, embedder: Embedder, reranker: Reranker) -> HybridRetriever:
     docs = load_knowledge_dir(KNOWLEDGE_DIR)
