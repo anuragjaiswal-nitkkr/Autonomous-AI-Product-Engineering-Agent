@@ -70,7 +70,48 @@ one-doc-one-chunk, reranker measured and kept behind a flag).
   warns about symlinks (harmless; silenced with `HF_HUB_DISABLE_SYMLINKS_WARNING=1`).
 - The RAG eval is small and author-written: optimistic (see LIMITATIONS.md).
 
-## Next — Stage 3: orchestration
-Pure-Python FSM (states, allowed transitions and tools per state, LLM picks among allowed actions),
-clarifier (asks questions when a request is ambiguous), classifier (bug / feature / config_or_ops /
-working-as-intended / policy conflict) using the LLM client, guardrails and RAG built here.
+## Stage 3 — Orchestration: FSM + clarifier + classifier ✅
+
+**Done** (all in `backend/engine/` unless noted)
+- RAG fix: `HybridRetriever.retrieve_by_type()`; the engine retrieves policies, open tickets, past bugs,
+  PRDs, product docs and feedback separately and labels each group in the prompt. Query embedded once
+  per request (memo). `evals/rag_eval.py` gained a 10-query hard set (paraphrases, both COMP-001 dates,
+  multi-doc answers) and category-aware configurations.
+- `fsm.py`: 13 states; `TRANSITIONS`, `STATE_TOOLS`, `ROUTES` tables at the top; `transition()` validates,
+  persists and audits (illegal moves audited too); `is_tool_allowed`; `fsm_path` from the audit log.
+- `memory.py`: `session_facts` (source user/tool/rag/assumption/human), `clarification_questions`,
+  messages, deterministic history summary. `sessions.clarification_rounds` added via a migration in `db.py`.
+- `clarifier.py` + `prompts/clarifier.md`: dynamic questions; pure-Python guards (already known, already
+  asked, same text, lookup-able, max 2 per turn, sufficient → skip, max 3 rounds → assumptions).
+- `classifier.py` + `prompts/classifier.md`: 5 labels; verifier + one repair + confidence penalty; open-ticket
+  duplicate guard; low confidence → clarify (or escalate at the cap); `classification_history`.
+- `orchestrator.py`: `create_session`, `handle_message` (guard → RBAC → load → typed RAG → handler → verify →
+  persist, audited per step), `reclassify`. Any `LLMError` keeps state. Stubs route to Stage 4/5.
+- `feedback.py`: human label correction → `feedback` table + knowledge document (precedent for next time).
+- LLM client (Stage 2 code, fixed after real runs): Groq HTTP 400 `json_validate_failed` is retried;
+  HTTP 429 honours `retry-after` (up to 60 s; longer, e.g. a daily quota, switches to the fallback model at once).
+- `evals/classification_eval.py` + `evals/data/classification_cases.json` (31 cases, dev 10 / test 21).
+- Tests: `tests/stage3/` 58 tests (FakeLLM only). Stage 2 gained 3 LLM-client tests.
+- Smoke: `scripts/stage3_smoke.py` (real Groq if a key is set; `--fake` for the scripted LLM).
+- Docs: `docs/explainers/stage3.md`, DECISION_LOG D-024..D-031, LIMITATIONS (orchestration section).
+- Fixed: README.md had been saved as UTF-16 in the Stage 2 docs commit; converted back to UTF-8.
+
+**Key results**
+- Classification, test split (21 cases, run once): accuracy **0.857**, 0 redundant questions,
+  0.86 clarification turns per case, ~3.1 LLM calls and ~8.3k tokens per case.
+- Dev tuning: accuracy 0.80 → 1.00, clarification turns 2.9 → 1.0.
+- RAG hard set: flat hybrid Recall@3 0.75 / MRR 0.647; category-aware recall 0.80 (0.90 with reranker);
+  COMP-001 v2 rank 2 flat → rank 1 in its group.
+
+**Decisions:** DECISION_LOG D-024 to D-031.
+
+**Known issues / notes**
+- Groq free tier: 8,000 tokens per minute and 200,000 tokens per day per model; one gpt-oss call is ~4-5k
+  tokens including reasoning. The evals used up gpt-oss-120b's daily quota, so the final real smoke ran on
+  gpt-oss-20b (`scripts/stage3_smoke.py --model openai/gpt-oss-20b`).
+- Classification misses (policy-exception request, auto-dial, hallucinated "existing portal"): see LIMITATIONS.md.
+
+## Next — Stage 4: bug agent
+Investigation tools (logs, code, config, sandbox DB, CLI) allowed in INVESTIGATING; copy the sandbox to
+`runtime/`, generate a patch, run the app's tests on the copy, and only then request approval. Replace the
+`bug_agent` stub.

@@ -174,3 +174,101 @@ Each entry: approaches considered → rejected → chosen, and why.
 ## D-023 · Live LLM test is opt-in (Stage 2)
 - `tests/live/` is marked `live` and deselected by default (`addopts = -m "not live"`). It also skips
   itself without a key. Normal test runs never touch the network or spend tokens.
+
+## D-024 · Category-aware retrieval instead of score tweaks (Stage 3)
+- **Problem:** for "agents cannot call customers after 7 PM" with as_of 2027-02-01, COMP-001 v2 ranked 2nd
+  behind a dialer bug in flat hybrid search. With one ranked list, documents of different kinds compete for
+  the same top-k slots.
+- **Rejected:** boosting policy scores or adding keyword rules (score hacks: they fix one query and break
+  others, and cannot be explained without "magic numbers").
+- **Chosen:** `HybridRetriever.retrieve_by_type(query, doc_types, k)`. The engine searches each group
+  separately (policies, open tickets, past bugs, PRDs, product docs, feedback; top 2 each) and gives the LLM
+  each group under its own heading. A policy can no longer be pushed out by bugs, and the LLM knows what
+  kind of evidence each document is. Open tickets are filtered to `status == open`.
+- **Measured (10 harder queries):** flat hybrid Recall@3 0.75 / MRR 0.647; category-aware hybrid recall in
+  context 0.80, group MRR 0.80; with reranker 0.90 / 0.85. COMP-001 v2 is rank 1 in its group (rank 2 flat).
+- **Cost:** ~6 searches per request. The query is embedded once (one-entry memo in the retriever), so
+  latency is ~17 ms per request, the same as a single flat search.
+
+## D-025 · FSM as three tables at the top of one file (Stage 3)
+- `TRANSITIONS` (state → allowed next states), `STATE_TOOLS` (state → tools allowed there) and `ROUTES`
+  (label → target state + handler) live together at the top of `backend/engine/fsm.py`.
+- **Principle:** the FSM decides what is ALLOWED; the LLM decides what to DO among allowed options.
+  The LLM never moves a session; Python calls `transition()`, which validates against the table,
+  persists `sessions.fsm_state` and audits `fsm_from`/`fsm_to`/reason. An illegal move raises
+  `IllegalTransition` and is audited too, so attempted violations are visible.
+- **Rejected:** LangGraph / agent frameworks (forbidden by the brief, and harder to explain line by line);
+  a state class per state (more code, the rules get spread across files).
+- No state has a deploy tool. Changing a workflow is a table edit (see `docs/explainers/stage3.md`).
+
+## D-026 · Session memory: facts table + deterministic summary (Stage 3)
+- `session_facts` (one row per session + key, with source user/tool/rag/assumption/human and turn) is the
+  structured memory the clarifier guard reads. It is a table, not text in a prompt, so "is this already
+  known?" is a lookup, not an LLM judgement.
+- Fact keys are normalised (`Date Range` → `date_range`), and the prompt asks for a canonical key list.
+- History = last 6 messages verbatim + a deterministic one-line-per-message summary of older ones.
+  **Rejected:** an LLM-written summary (extra cost and latency per turn, and it can drop or invent facts;
+  the facts table already holds what matters).
+- `sessions.clarification_rounds` was added with a tiny migration list in `db.py` (`ALTER TABLE ADD COLUMN`
+  if missing), so existing `runtime/app.db` files keep working.
+
+## D-027 · Clarifier: the LLM proposes, Python guards decide (Stage 3)
+- The LLM returns extracted facts, sufficient, missing, questions (each tied to a fact key), challenges,
+  can_lookup and assumptions. Not a fixed questionnaire: what is asked depends on the request.
+- `apply_guards()` is a pure function (no LLM, no DB), so every rule is unit-tested:
+  drop already-known keys; drop keys asked in an earlier round; drop the same question under another key;
+  drop what the system can look up; max 2 questions per turn; sufficient → ask nothing; after 3 rounds,
+  proceed and store assumptions as facts with source `assumption`.
+- **"Already asked" guard (added after the dev eval):** the LLM invented synonyms (`sent_status`,
+  `estimated_customers_impacted`) and re-asked a key the user had already answered without settling it.
+  A new table `clarification_questions` records every question shown, and a key is never asked twice.
+
+## D-028 · Classifier checks: grounding, duplicates, confidence (Stage 3)
+- **Grounding:** the rationale and every `doc:` evidence item go through the Stage 2 verifier. Fail → one
+  repair retry that lists the allowed keys → still failing: flag `unverified_rationale` and multiply
+  confidence by 0.7. The penalty is a simple, explainable rule; it can push a borderline case below 0.6,
+  which sends it back to clarification.
+- **Duplicate guard:** `duplicate` is accepted only if the ticket is one of the retrieved OPEN tickets.
+  Otherwise the label falls back to `alternative_label` (or bug) and is flagged. Resolved past bugs are
+  precedents, never duplicates. If `duplicate_of` is empty but exactly one open ticket is cited in the
+  evidence, that ticket is used (seen in the dev eval).
+- **Low confidence (< 0.6):** back to CLARIFYING with the classifier's separating question (label vs
+  alternative). If the round cap is already reached: CLASSIFIED → ESCALATED (a human triages). We never
+  route on a guess.
+
+## D-029 · Reclassification and human feedback (Stage 3)
+- `reclassify(session, new_evidence, actor, reason)` re-runs the classifier with the evidence in the
+  prompt, appends `classification_history` (previous label, new label, reason, evidence), audits
+  `reclassified`, and re-routes through the FSM (e.g. INVESTIGATING → CLASSIFIED → INVESTIGATING).
+- A human label correction (engineer / PM / admin only) is stored in `feedback` AND indexed into the
+  knowledge base as a `feedback` document. The classifier sees it in its FEEDBACK group next time and the
+  prompt says to follow such precedents. **Rejected:** fine-tuning or few-shot prompt edits (not live,
+  not auditable). A correction does not re-route the session it corrects (see LIMITATIONS.md).
+
+## D-030 · Orchestrator turn order and failure handling (Stage 3)
+- Fixed order: input guard → RBAC (+ owner check) → load/save message → typed RAG → state handler →
+  verify → persist; one `turn_step` audit row per step with latency and tokens.
+- A blocked message is stored as a placeholder (`[message blocked by guardrail: rule]`), never verbatim,
+  so injected text can never reach a later prompt through the history.
+- Any `LLMError` (unavailable, invalid output, or a non-retryable API error) keeps the state, tells the
+  user, and audits `turn_failed`. Everything is in SQLite, so a new orchestrator instance resumes a session.
+- Groq's HTTP 400 `json_validate_failed` (gpt-oss in JSON mode sometimes produces an empty/invalid
+  generation) is treated as transient → retry → fallback model. Found in the first real eval run.
+- HTTP 429 now honours Groq's `retry-after` header (capped at 60 s). Groq's free tier allows 8,000 tokens
+  per minute per model and one gpt-oss call uses ~4-5k, so the Stage 2 backoff (1 s, 2 s) retried into the
+  same window and fell back immediately. The transport copies the header into the body
+  (`retry_after_seconds`), so the Transport signature and its test fakes did not change.
+- If `retry-after` is longer than 60 s (seen: the daily token quota, "try again in 12m23s"), waiting is
+  pointless: the client skips the remaining retries and goes straight to the fallback model.
+- The smoke check reuses its database (and LLM cache) between runs, and `--model` lets one run use
+  `gpt-oss-20b` when the main model's daily quota is spent. The quota was spent by the evals, not the product.
+
+## D-031 · Classification eval: dev/test split, simulated user (Stage 3)
+- 31 labelled cases: dev 10 (prompt tuning allowed), test 21 (never used for tuning). Same idea as
+  splitting a face dataset by identity: if you tune on what you report, the number is optimistic.
+  Honest caveat: the author wrote both splits, so phrasing is not truly unseen.
+- Each case runs through the real orchestrator. A simulated user answers questions by fact key from
+  scripted answers, so redundant questions are measurable (asked key already answered = redundant).
+- Tuning done on dev only: route-only clarifier focus, canonical keys, enhancement-vs-new_feature rule
+  ("does the product AREA exist?"), duplicate_of required. Dev went 0.80 → 1.00 accuracy and 2.9 → 1.0
+  clarification turns; test was run once afterwards: 0.857.

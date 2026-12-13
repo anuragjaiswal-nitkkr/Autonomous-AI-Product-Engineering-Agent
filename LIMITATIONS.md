@@ -42,3 +42,33 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 ## Data
 - The sandbox stores local IST timestamps without an offset; fine for a single-timezone app, wrong for
   a multi-country product.
+
+## Orchestration (Stage 3)
+- **Unit tests check plumbing, not intelligence.** Stage 3 tests use a scripted FakeLLM: they prove the
+  guards, FSM, persistence and routing work for given LLM outputs, not that the LLM produces good outputs.
+  Quality is measured only by `evals/classification_eval.py` (real LLM).
+- **Classification test accuracy is 0.857 (18/21)** on a small, author-written test split. The three misses:
+  1. A request for an exception to the calling-hours policy (Hinglish) was labelled `enhancement`
+     ("add an override to the dialer"). Our five labels have no "conflicts with policy" label; Stage 5
+     conflict detection is meant to catch these.
+  2. "Dialer should auto-dial the next customer" was labelled `new_feature` (PRD-003 calls it proposed),
+     although the dialer exists, so it should be `enhancement`.
+  3. "Borrowers should see dues and pay through a self-service portal" was labelled `bug`: the model
+     **hallucinated that such a portal already exists**. The verifier checks citations and numbers, not
+     free-text claims like "X is an existing feature", so this passed with confidence 0.92.
+- **Fact keys are only as good as the LLM's naming.** The "already known" guard compares keys. If the LLM
+  extracts `report_format` but later asks for `file_format`, it is not caught as known. The "already asked"
+  and "same question text" guards reduce this but cannot catch every paraphrase.
+- **No relevance threshold inside typed groups.** Each group returns its top 2 even if they are weak matches
+  (the prompt warns the LLM). Two hard paraphrases still miss their past bug in the top 2 without the reranker.
+- **A human label correction does not re-route the corrected session.** It is stored and becomes a
+  precedent for future requests; moving the current session is a separate, explicit `reclassify()`.
+- **Confidence is the LLM's self-reported number** (times 0.7 when a check fails). It is not calibrated.
+- **Daily quota:** Groq's free tier allows 200,000 tokens per day per model. The 31-case eval (run three
+  times while tuning) used almost all of it for gpt-oss-120b; the Stage 3 smoke was then run with
+  `--model openai/gpt-oss-20b`. Re-runs are free thanks to the LLM cache, but changed prompts are cache misses.
+- **Rate limits:** on Groq's free tier the primary model hits its token-per-minute limit during the eval;
+  calls fall back to `gpt-oss-20b`, whose clarifying questions are noticeably weaker. A turn that fails on
+  both models is resent by the eval/smoke after a wait (that message then appears twice in the transcript).
+- Policy dates use an injected "today" (2026-12-13 in eval and smoke). Behaviour after 2027-01-01
+  (COMP-001 v2) is covered by retrieval tests, not by the classification eval.

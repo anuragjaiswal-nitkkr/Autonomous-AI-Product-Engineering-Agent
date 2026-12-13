@@ -2,7 +2,8 @@
 
 An AI agent that triages user complaints and feature requests, investigates a real sandbox codebase, proposes patches or PRDs, and escalates when business policy conflicts.
 
-**Status:** Work in progress (Stage 2 of 6 done: sandbox app + core infrastructure).
+**Status:** Work in progress (Stage 3 of 6 done: sandbox app, core infrastructure, orchestration:
+FSM + clarifier + classifier).
 
 ## Quick start (Windows, PowerShell)
 
@@ -13,7 +14,9 @@ copy .env.example .env          # then put your Groq key in .env (optional; test
 .\.venv\Scripts\python.exe -m pytest -q              # all tests, no network/LLM needed
 .\.venv\Scripts\python.exe scripts\smoke_stage1.py   # sandbox app smoke check
 .\.venv\Scripts\python.exe scripts\stage2_smoke.py   # core infra smoke check
+.\.venv\Scripts\python.exe scripts\stage3_smoke.py   # conversations end to end (add --fake for no LLM)
 .\.venv\Scripts\python.exe -m evals.rag_eval         # retrieval evaluation
+.\.venv\Scripts\python.exe -m evals.classification_eval   # classification eval (real LLM, test split)
 ```
 
 The first RAG run downloads two small models from Hugging Face (~90 MB each).
@@ -32,6 +35,8 @@ never reuse them anywhere real.
 
 ## Docs
 
-- `CLAUDE.md`: project rules · `PROGRESS.md`: status · `DECISION_LOG.md`: why things are the way they are
+- `CLAUDE.md`: project rules
+- `PROGRESS.md`: status
+- `DECISION_LOG.md`: why things are the way they are
 - `LIMITATIONS.md`: known limitations, stated honestly
 - `docs/explainers/`: plain-English explainer per stage
