@@ -138,6 +138,16 @@ A full live Scenario 1 run is still to do once the quota resets.
 
 **Decisions:** DECISION_LOG D-032 to D-036. **Known issues:** LIMITATIONS.md "Bug agent".
 
-## Next — Stage 5: PM agent
-Versioned PRDs for enhancements/new features, conflict detection against policies, ownership and
-follow-ups, feedback loop; add Scenarios 2/4 to `evals/run_scenarios.py`.
+## v1-demo — Minimal PM agent + Streamlit UI (all 5 scenarios demoable) ✅
+
+**Done**
+- `backend/agents/pm_agent.py`: PRD drafting (Pydantic), versions, pm_stakeholder approval -> agreed items
+  + up to 3 feature tickets, conflict detection against agreed items -> CONFLICT_REVIEW, resolution
+  (keep / take new / merge) -> new version with history kept. Plugged into the orchestrator.
+- `ui/app.py`: Streamlit demo (role dropdown, as_of picker, scenario buttons, offline FakeLLM replay mode,
+  chat, FSM / evidence / PR-PRD / approvals / audit tabs). `streamlit run ui/app.py`.
+- `evals/run_scenarios.py` now runs Scenarios 1, 2, 3a, 3b, 4, 5. Tests: `tests/stage5/` (3 tests).
+- README rewritten as the demo guide; LIMITATIONS and DECISION_LOG D-037/D-038.
+
+**Not built (time):** FastAPI layer, Docker, full eval suite, follow-up scheduler, delivery validation.
+See LIMITATIONS.md.
