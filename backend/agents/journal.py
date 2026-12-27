@@ -91,6 +91,15 @@ def evidence_view(conn: sqlite3.Connection, session_id: int) -> dict[str, Any]:
     return {"steps": steps, "report": latest_report(conn, session_id, "investigation"), "rag_docs": rag_docs}
 
 
+def patches_view(conn: sqlite3.Connection, session_id: int) -> dict[str, Any]:
+    """What the "PR diff" part of the UI shows: every patch attempt (all rounds) and the latest
+    escalation report. Served by GET /sessions/{id}/patches, so both UI modes read this one function."""
+    attempts = [{"attempt": a.attempt, "hypothesis": a.hypothesis, "wrong_assumption": a.wrong_assumption,
+                 "diff": a.diff, "tests_passed": a.tests_passed, "test_summary": a.test_summary}
+                for a in load_attempts(conn, session_id)]
+    return {"attempts": attempts, "escalation": latest_report(conn, session_id, "escalation")}
+
+
 def session_tokens(conn: sqlite3.Connection, session_id: int) -> int:
     """All LLM tokens (in + out) spent on this session so far, from the audit log."""
     row = conn.execute("SELECT COALESCE(SUM(tokens_in), 0) + COALESCE(SUM(tokens_out), 0) FROM audit_logs "

@@ -6,6 +6,7 @@
     POST /sessions/{id}/messages            start ONE agent turn -> 202 + turn_id (runs in the background)
     GET  /sessions/{id}/turns/{turn_id}     poll a turn: queued / running / done / failed
     GET  /sessions/{id}/evidence            the bug agent's tool calls + verified report (the Evidence tab)
+    GET  /sessions/{id}/patches             the bug agent's patch attempts + escalation report (PR diff tab)
 """
 
 from typing import Any
@@ -19,10 +20,11 @@ from backend.api.dependencies import (
     SESSION_SQL, Conn, CurrentUser, Svc, can_view_session, load_session, require_llm, visible_session)
 from backend.api.errors import ApiError
 from backend.api.schemas import (
-    EvidenceOut, MessageIn, SessionCreate, SessionDetail, SessionOut, TurnAccepted, TurnOut)
+    EvidenceOut, LabelOut, MessageIn, PatchesOut, SessionCreate, SessionDetail, SessionOut, TurnAccepted, TurnOut)
 from backend.core import audit, db
 from backend.core.rbac import require_permission
 from backend.engine import fsm, memory
+from backend.engine.classifier import classification_history
 from backend.engine.orchestrator import create_session, may_post, post_action
 
 router = APIRouter(tags=["sessions"])
@@ -52,6 +54,9 @@ def get_session(session_id: int, conn: Conn, user: CurrentUser) -> SessionDetail
     return SessionDetail(**session_out(session).model_dump(),
                          messages=memory.get_messages(conn, session_id),
                          fsm_path=fsm.fsm_path(conn, session_id),
+                         labels=[LabelOut(label=h["label"], confidence=h["confidence"], rationale=h["rationale"],
+                                          previous_label=(h["evidence"] or {}).get("previous_label"))
+                                 for h in classification_history(conn, session_id)],
                          active_turn_id=turns.active_turn_id(conn, session_id))
 
 
@@ -79,6 +84,13 @@ def get_evidence(session_id: int, conn: Conn, user: CurrentUser) -> EvidenceOut:
     """The bug agent's tool calls, outputs, verified report and the RAG docs: the Streamlit Evidence tab."""
     visible_session(conn, user, session_id)
     return EvidenceOut(session_id=session_id, **journal.evidence_view(conn, session_id))
+
+
+@router.get("/sessions/{session_id}/patches", response_model=PatchesOut)
+def get_patches(session_id: int, conn: Conn, user: CurrentUser) -> PatchesOut:
+    """Every patch attempt (hypothesis, diff, test result) and the escalation report: the PR diff tab."""
+    visible_session(conn, user, session_id)
+    return PatchesOut(session_id=session_id, **journal.patches_view(conn, session_id))
 
 
 @router.get("/sessions/{session_id}/turns/{turn_id}", response_model=TurnOut)

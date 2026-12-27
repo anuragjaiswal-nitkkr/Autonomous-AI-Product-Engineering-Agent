@@ -53,9 +53,18 @@ class MessageOut(BaseModel):
     content: str
 
 
+class LabelOut(BaseModel):
+    """One classification of the session, oldest first (a reclassification adds a row)."""
+    label: str
+    confidence: float
+    rationale: str | None
+    previous_label: str | None = None
+
+
 class SessionDetail(SessionOut):
     messages: list[MessageOut]
     fsm_path: list[str]
+    labels: list[LabelOut] = Field(description="classification history: label, confidence, rationale")
     active_turn_id: int | None
 
 
@@ -118,6 +127,21 @@ class EvidenceOut(BaseModel):
     steps: list[EvidenceStep]
     report: dict[str, Any] | None = Field(description="latest verified investigation report (evidence quotes)")
     rag_docs: list[str] = Field(description="knowledge documents retrieved for the last user turn")
+
+
+class PatchAttemptOut(BaseModel):
+    attempt: int
+    hypothesis: str
+    wrong_assumption: str | None
+    diff: str
+    tests_passed: bool
+    test_summary: str
+
+
+class PatchesOut(BaseModel):
+    session_id: int
+    attempts: list[PatchAttemptOut] = Field(description="every patch the bug agent tried, all rounds")
+    escalation: dict[str, Any] | None = Field(description="latest escalation report (conflict, owners, partial fix)")
 
 
 # ------------------------------------------------------------------ approvals, PRD, tickets, audit
