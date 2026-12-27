@@ -14,10 +14,14 @@ from typing import Any
 SCHEMA_PATH: Path = Path(__file__).with_name("schema.sql")
 
 
-def connect(db_path: Path) -> sqlite3.Connection:
-    """Open the database with dict-like rows and foreign keys enforced."""
+def connect(db_path: Path, check_same_thread: bool = True) -> sqlite3.Connection:
+    """Open the database with dict-like rows and foreign keys enforced.
+
+    check_same_thread=False is only for the API: FastAPI may open a request's connection in one worker
+    thread and use it in another. The connection is still used by one request at a time.
+    """
     db_path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(db_path, isolation_level=None)
+    conn = sqlite3.connect(db_path, isolation_level=None, check_same_thread=check_same_thread)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
@@ -31,13 +35,64 @@ MIGRATIONS: tuple[tuple[str, str, str], ...] = (
 )
 
 
+# Tables whose CHECK rules changed after they were first created. SQLite cannot ALTER a CHECK, so such a
+# table is rebuilt (see rebuild_if_outdated). prd_items gained the status 'disputed' in v1-demo.
+REBUILD_IF_OUTDATED: tuple[str, ...] = ("prd_items",)
+
+
 def init_db(conn: sqlite3.Connection) -> None:
-    """Create every table that does not exist yet and add missing columns (safe to call repeatedly)."""
-    conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    """Create every table that does not exist yet, add missing columns, and rebuild tables whose CHECK
+    rules are outdated. Safe to call repeatedly: each step does nothing when the table is already current."""
+    schema = SCHEMA_PATH.read_text(encoding="utf-8")
+    conn.executescript(schema)
     for table, column, definition in MIGRATIONS:
         existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
         if column not in existing:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    for table in REBUILD_IF_OUTDATED:
+        rebuild_if_outdated(conn, table, schema)
+
+
+def _table_body(conn: sqlite3.Connection, table: str) -> str:
+    """The column/constraint part of a table's CREATE TABLE text, whitespace-normalised.
+
+    Only the part from the first "(" is compared: after ALTER TABLE ... RENAME, SQLite stores the name
+    in quotes ("prd_items"), which must not count as a difference.
+    """
+    row = conn.execute("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = ?", (table,)).fetchone()
+    if row is None:
+        return ""
+    sql: str = row["sql"]
+    return " ".join(sql[sql.index("("):].split())
+
+
+def rebuild_if_outdated(conn: sqlite3.Connection, table: str, schema: str) -> bool:
+    """If `table` was created from an older CREATE TABLE than the one in schema.sql, rebuild it keeping
+    every row (SQLite's documented recipe: create new, copy, drop old, rename). Returns True if rebuilt.
+
+    Everything runs in one transaction, so a failure leaves the old table untouched.
+    """
+    reference = sqlite3.connect(":memory:")      # what the table looks like when created from schema.sql
+    reference.row_factory = sqlite3.Row
+    reference.executescript(schema)
+    wanted = _table_body(reference, table)
+    reference.close()
+    current = _table_body(conn, table)
+    if not wanted or not current or current == wanted:
+        return False                             # missing or already current: nothing to do (safe to run twice)
+
+    columns = ", ".join(row["name"] for row in conn.execute(f"PRAGMA table_info({table})"))
+    new_table = f"{table}_rebuild"
+    with transaction(conn):
+        conn.execute(f"CREATE TABLE {new_table} {wanted}")
+        conn.execute(f"INSERT INTO {new_table} ({columns}) SELECT {columns} FROM {table}")
+        old_rows = conn.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        new_rows = conn.execute(f"SELECT COUNT(*) FROM {new_table}").fetchone()[0]
+        if old_rows != new_rows:                 # never expected; the transaction is rolled back
+            raise sqlite3.DatabaseError(f"rebuild of {table} copied {new_rows} of {old_rows} rows")
+        conn.execute(f"DROP TABLE {table}")
+        conn.execute(f"ALTER TABLE {new_table} RENAME TO {table}")
+    return True
 
 
 @contextmanager

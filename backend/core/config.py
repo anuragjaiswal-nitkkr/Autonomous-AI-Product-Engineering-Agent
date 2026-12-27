@@ -6,6 +6,7 @@ Secrets are typed as SecretStr so they never appear in logs or repr() output.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -53,6 +54,12 @@ class Settings(BaseSettings):
     agent_tool_output_chars: int = 3000         # tool output shown to the LLM is cut to this size
     sandbox_test_timeout_seconds: int = 180
     github_pr_enabled: bool = False             # real GitHub PRs via `gh`: OFF (approvals table only)
+
+    # --- HTTP API (v2) ---
+    # auto   = live Groq if GROQ_API_KEY is set; otherwise LLM turns are refused with 503 (never a silent replay)
+    # live   = live Groq (503 if there is no key)
+    # replay = replays the recorded demo-scenario answers (FakeLLM); shown in /health and every turn result
+    api_llm_mode: Literal["auto", "live", "replay"] = "auto"
 
     # --- Guardrails / faults ---
     max_input_chars: int = 4000

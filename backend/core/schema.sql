@@ -242,5 +242,27 @@ CREATE TABLE IF NOT EXISTS llm_cache (
     created_at    TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now'))
 );
 
+-- v2: one agent turn started through the HTTP API and run as a FastAPI background task.
+-- kind: 'message' = a user message; 'review_followup' = the re-investigation after a rejected PR.
+-- The message text is NOT stored here (the orchestrator stores it, or a placeholder if it was blocked).
+-- llm_mode records which LLM ran the turn ('live' Groq, or 'replay' of recorded answers), so a replayed
+-- answer is never mistaken for a real one.
+CREATE TABLE IF NOT EXISTS turns (
+    id          INTEGER PRIMARY KEY,
+    session_id  INTEGER NOT NULL REFERENCES sessions(id),
+    user_id     INTEGER NOT NULL REFERENCES users(id),
+    kind        TEXT NOT NULL CHECK (kind IN ('message', 'review_followup')),
+    status      TEXT NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'done', 'failed')),
+    llm_mode    TEXT NOT NULL,
+    result_json TEXT,
+    error       TEXT,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
+    started_at  TEXT,
+    finished_at TEXT
+);
+-- At most ONE queued/running turn per session, enforced by the database itself (a partial unique index),
+-- so two requests arriving at the same moment cannot both start a turn.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_turns_one_active ON turns(session_id) WHERE status IN ('queued', 'running');
+
 CREATE INDEX IF NOT EXISTS idx_audit_session ON audit_logs(session_id);
 CREATE INDEX IF NOT EXISTS idx_messages_session ON messages(session_id);

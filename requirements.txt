@@ -20,3 +20,7 @@ numpy==2.5.5
 torch==2.15.0+cpu
 sentence-transformers==6.3.0
 streamlit==1.68.0
+
+# v2 Stage 1: HTTP API (FastAPI's TestClient uses httpx, pinned above)
+fastapi==0.169.0
+uvicorn==0.56.0

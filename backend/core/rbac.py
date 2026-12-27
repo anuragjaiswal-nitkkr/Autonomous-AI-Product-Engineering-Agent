@@ -19,6 +19,7 @@ PERMISSIONS: dict[str, tuple[str, ...]] = {
     "approve_config_change": ("admin",),
     "update_ticket_status":  ("engineer", "admin"),
     "view_audit":            ("admin", "engineer"),
+    "view_any_session":      ("engineer", "admin"),   # reviewers; others see own + PRD sessions (backend/api)
     "correct_classification": ("pm_stakeholder", "engineer", "admin"),
     "deploy_production":     (),  # NOBODY: the system never deploys
 }

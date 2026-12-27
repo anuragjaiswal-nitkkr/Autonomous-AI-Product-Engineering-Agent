@@ -57,6 +57,51 @@ The current mode is shown in the sidebar. Tabs: FSM & labels, Evidence, PR diff 
 | 4 Export + conflict | `4 Report export + conflict` | PRD v1 approved by pm_stakeholder; suggested message from admin ("mask phone numbers") contradicts agreed R2 -> CONFLICT_REVIEW, R2 "disputed"; resolve (keep / take new / merge) -> PRD v2, old text kept as superseded |
 | 5 DIWALI50 | `5 DIWALI50` | Two patches break `test_minimum_settlement_floor` -> ESCALATED as a business rule conflict (FIN-012 vs campaign), both diffs, safe rounding fix attached |
 
+## HTTP API (FastAPI, v2)
+
+A thin layer over the same orchestrator, agents, RBAC and audit log (`backend/api/`). It uses
+`runtime/app.db`; on startup it creates missing tables and runs safe migrations, keeping existing data.
+
+```powershell
+# live Groq (needs GROQ_API_KEY in .env):
+.\.venv\Scripts\python.exe -m uvicorn backend.api.main:app --port 8000
+# or the recorded demo answers, no key and no quota (shown as llm_mode "replay" everywhere):
+$env:API_LLM_MODE = "replay"; .\.venv\Scripts\python.exe -m uvicorn backend.api.main:app --port 8000
+```
+
+Open **http://127.0.0.1:8000/docs** (Swagger UI). `GET /health` shows the database status and the LLM mode.
+`API_LLM_MODE`: `auto` (default) = live if a Groq key is set, otherwise LLM turns get **503** (never a
+silent replay); `live`; `replay`.
+
+| Endpoint | Who |
+|---|---|
+| `GET /health`, `POST /auth/login` | anyone (no token) |
+| `POST /sessions`, `GET /sessions`, `GET /sessions/{id}` | any role; you see your own sessions, engineers/admins see all, PRD sessions are visible to everyone |
+| `POST /sessions/{id}/messages` -> **202** + `turn_id`; `GET /sessions/{id}/turns/{turn_id}` (poll) | session owner or admin (PRD sessions: any role) |
+| `GET /sessions/{id}/prd`, `POST /prd-conflicts/{id}/resolve` | view rule above; resolve: pm_stakeholder, admin |
+| `GET /approvals`, `POST /approvals/{id}/decision` | PR: engineer/admin (reject -> 202 background re-investigation); config change: admin; PRD: pm_stakeholder/admin |
+| `GET /tickets` | view rule above |
+| `GET /audit?session_id=&limit=` | engineer, admin |
+
+Errors are always `{"error": {"code", "message"}}`: 401 login/token, 403 permission, 404 not found,
+409 illegal transition / already decided / session busy, 422 invalid request, 501 PRD rejection (not
+built), 503 no LLM.
+
+**Scenario 1 from /docs** (start the API in replay mode as above):
+1. `POST /auth/login` with `{"username": "ops_user", "password": "ops-demo-pass"}` -> copy `access_token`,
+   click **Authorize**, paste it.
+2. `POST /sessions` with `{"title": "Dashboard total", "as_of": "2026-12-13"}` -> note `id`.
+3. `POST /sessions/{id}/messages` with exactly this text (replay knows only the scenario messages):
+   `{"text": "The collection dashboard shows Rs 10.65 lakh collected for November 2026, but finance says Rs 8.63 lakh. The dashboard should match finance's net collected amount."}`
+   -> **202** with `turn_id`.
+4. `GET /sessions/{id}/turns/{turn_id}` until `status` is `done` (~5-20 s): `fsm_state` AWAITING_APPROVAL,
+   `approval_id`, `llm_mode` replay.
+5. `POST /approvals/{approval_id}/decision` with `{"decision": "approve"}` as ops_user -> **403**.
+6. Log in as `engineer` / `eng-demo-pass`, Authorize with the new token, repeat step 5 -> **200**,
+   `TICKET_OPEN`. `GET /tickets` shows the release ticket.
+
+Turns run as FastAPI background tasks: this is **not a durable job queue** (see LIMITATIONS.md).
+
 ## Tests and checks
 
 ```powershell
@@ -72,7 +117,7 @@ Earlier stage smoke checks: `scripts/smoke_stage1.py`, `scripts/stage2_smoke.py`
 ## Demo users (DEMO ONLY)
 
 The passwords are public on purpose; never reuse them anywhere real. (The UI's role dropdown logs in
-directly for the demo.)
+directly for the demo; the HTTP API uses these passwords with `POST /auth/login`.)
 
 | Username | Role | Password |
 |---|---|---|
@@ -84,4 +129,5 @@ directly for the demo.)
 ## Docs
 
 - `CLAUDE.md`: project rules - `PROGRESS.md`: status - `DECISION_LOG.md`: why things are the way they are
-- `LIMITATIONS.md`: what is not built, stated honestly - `docs/explainers/`: Stages 1-3 explainers
+- `LIMITATIONS.md`: what is not built, stated honestly - `docs/explainers/`: Stages 1-3 explainers and
+  `fastapi.md` (the API layer, one request step by step, interview questions)

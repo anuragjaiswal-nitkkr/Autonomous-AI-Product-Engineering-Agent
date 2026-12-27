@@ -151,3 +151,30 @@ A full live Scenario 1 run is still to do once the quota resets.
 
 **Not built (time):** FastAPI layer, Docker, full eval suite, follow-up scheduler, delivery validation.
 See LIMITATIONS.md.
+
+## v2 Stage 1 — FastAPI layer ✅
+
+**Done**
+- `backend/api/`: `main.py` (app factory, startup), `schemas.py` (Pydantic in/out), `dependencies.py`
+  (services, per-request connection, JWT user, session view rule, orchestrator wiring), `errors.py` (one
+  JSON error shape), `turns.py` (turns table + background runner), `replay.py` (explicit replay mode),
+  `routes/` (health, auth, sessions, prd, approvals, tickets, audit). 12 endpoints, docs at `/docs`.
+- Long turns: 202 + turn_id, polled; FastAPI BackgroundTasks with one SQLite connection per turn; one active
+  turn per session (409, plus a partial unique index); crash-interrupted turns marked failed on startup.
+  A rejected PR's re-investigation also runs as a background turn (202).
+- Core (small, no rewrites): `turns` table; `init_db` rebuilds outdated `prd_items` keeping every row
+  (tested on a copy of the old schema and of the real file; backup `runtime/app.db.backup-pre-v2`);
+  `db.connect(check_same_thread=...)`; `orchestrator.may_post/post_action/create_session` shared with the
+  API; RBAC `view_any_session`; setting `api_llm_mode` (auto/live/replay).
+- Tests: `tests/api/` 25 tests (auth, tokens, access rules, RBAC on approvals, blocked injection = no LLM call,
+  202 -> poll, 409, failed / crashed / interrupted turns, migration, Scenarios 1, 3b, 4 over HTTP).
+  Full suite: 257 -> 282 passed (1 live test deselected). `evals/run_scenarios.py --fake`: all 6 PASS.
+- Docs: README API section + Scenario 1 from /docs, DECISION_LOG D-039..D-042, LIMITATIONS "HTTP API",
+  `docs/explainers/fastapi.md` (asked for explicitly, an exception to the Stage 4+ "no explainers" rule).
+
+**Checked:** uvicorn on the real `runtime/app.db` (replay mode): /health ok, /docs 200, Scenario 1 over
+HTTP (202 in 13 ms, turn done in ~5 s, ops_user 403, engineer 200 -> TICKET_OPEN).
+
+**Known issues:** not a durable queue, single process only, replay limits (LIMITATIONS.md "HTTP API").
+
+**Next (v2 Stages 2-3):** Streamlit UI on top of the API, Docker, deployment.

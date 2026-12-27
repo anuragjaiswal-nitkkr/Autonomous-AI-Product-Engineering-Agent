@@ -50,6 +50,26 @@ LLM_DOWN = ("I couldn't reach the AI model just now, so nothing was lost: your m
             "this request is still at the same step. Please try again in a minute.")
 
 
+def post_action(state: str) -> str:
+    """The RBAC action needed to post a message in this state."""
+    return "create_request" if state == "NEW" else "answer_clarification"
+
+
+def may_post(session: dict[str, Any], user: User) -> bool:
+    """Only the session owner (or admin) may post. PRD sessions are collaborative: after classification
+    any stakeholder may add requirements (that is how a second stakeholder joins)."""
+    prd_collaboration = session["classification"] in PM_LABELS and session["fsm_state"] in PM_STATES
+    return session["user_id"] == user.id or user.role == "admin" or prd_collaboration
+
+
+def create_session(conn: sqlite3.Connection, user: User, title: str) -> int:
+    require_permission(conn, user, "create_request")
+    cursor = conn.execute("INSERT INTO sessions (user_id, title) VALUES (?, ?)", (user.id, title))
+    session_id = int(cursor.lastrowid)
+    audit.log_event(conn, "session_created", actor=user.username, session_id=session_id, payload={"title": title})
+    return session_id
+
+
 @dataclass
 class TurnResult:
     reply: str
@@ -106,12 +126,7 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ sessions
     def create_session(self, user: User, title: str) -> int:
-        require_permission(self.conn, user, "create_request")
-        cursor = self.conn.execute("INSERT INTO sessions (user_id, title) VALUES (?, ?)", (user.id, title))
-        session_id = int(cursor.lastrowid)
-        audit.log_event(self.conn, "session_created", actor=user.username, session_id=session_id,
-                        payload={"title": title})
-        return session_id
+        return create_session(self.conn, user, title)
 
     def _as_of(self, session_id: int) -> date:
         """The session's 'today' (sessions.as_of, set for what-if checks), else the injected clock."""
@@ -143,11 +158,9 @@ class Orchestrator:
         trace.step("input_guard", allowed=True)
 
         # 2. RBAC: correct action for this stage, and only the session owner (or admin) may post
-        action = "create_request" if state == "NEW" else "answer_clarification"
+        action = post_action(state)
         require_permission(self.conn, user, action, session_id)
-        # PRD sessions are collaborative: after classification any stakeholder may add requirements
-        prd_collaboration = session["classification"] in PM_LABELS and state in PM_STATES
-        if session["user_id"] != user.id and user.role != "admin" and not prd_collaboration:
+        if not may_post(session, user):
             audit.log_event(self.conn, "permission_denied", actor=user.username, session_id=session_id,
                             payload={"action": "post_to_other_users_session"})
             raise PermissionDenied(user, "post_to_other_users_session")
