@@ -5,18 +5,21 @@
     GET  /sessions/{id}                     one session: messages, FSM path, active turn
     POST /sessions/{id}/messages            start ONE agent turn -> 202 + turn_id (runs in the background)
     GET  /sessions/{id}/turns/{turn_id}     poll a turn: queued / running / done / failed
+    GET  /sessions/{id}/evidence            the bug agent's tool calls + verified report (the Evidence tab)
 """
 
 from typing import Any
 
 from fastapi import APIRouter, BackgroundTasks
 
+from backend.agents import journal
 from backend.agents.bug_agent import set_session_as_of
 from backend.api import turns
 from backend.api.dependencies import (
     SESSION_SQL, Conn, CurrentUser, Svc, can_view_session, load_session, require_llm, visible_session)
 from backend.api.errors import ApiError
-from backend.api.schemas import MessageIn, SessionCreate, SessionDetail, SessionOut, TurnAccepted, TurnOut
+from backend.api.schemas import (
+    EvidenceOut, MessageIn, SessionCreate, SessionDetail, SessionOut, TurnAccepted, TurnOut)
 from backend.core import audit, db
 from backend.core.rbac import require_permission
 from backend.engine import fsm, memory
@@ -69,6 +72,13 @@ def post_message(session_id: int, body: MessageIn, background: BackgroundTasks, 
     # orchestrator: a blocked message is stored only as a placeholder and makes no LLM call.
     background.add_task(turns.run_message_turn, services, turn_id, session_id, user, body.text)
     return turns.accepted(turn_id, session_id, provider.mode)
+
+
+@router.get("/sessions/{session_id}/evidence", response_model=EvidenceOut)
+def get_evidence(session_id: int, conn: Conn, user: CurrentUser) -> EvidenceOut:
+    """The bug agent's tool calls, outputs, verified report and the RAG docs: the Streamlit Evidence tab."""
+    visible_session(conn, user, session_id)
+    return EvidenceOut(session_id=session_id, **journal.evidence_view(conn, session_id))
 
 
 @router.get("/sessions/{session_id}/turns/{turn_id}", response_model=TurnOut)

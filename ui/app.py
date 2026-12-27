@@ -203,20 +203,18 @@ with tabs_col:
                      width="stretch")
 
     with t_evidence:
-        for round_number in (0, 1):
-            for step in journal.load_steps(conn, sid, round_number):
-                with st.expander(f"round {round_number} step {step.step}: {step.tool} "
-                                 f"{'ok' if step.ok else 'FAILED'} - {step.thought[:80]}"):
-                    st.code(json.dumps(step.args, indent=1))
-                    st.text(step.output[:3000])
-        report = journal.latest_report(conn, sid, "investigation")
-        if report:
+        # the same function serves GET /sessions/{id}/evidence, so the UI and the API show the same evidence
+        evidence = journal.evidence_view(conn, sid)
+        for step in evidence["steps"]:
+            with st.expander(f"round {step['round']} step {step['step']}: {step['tool']} "
+                             f"{'ok' if step['ok'] else 'FAILED'} - {step['thought'][:80]}"):
+                st.code(json.dumps(step["args"], indent=1))
+                st.text(step["output"][:3000])
+        if evidence["report"]:
             st.subheader("Investigation report (verified)")
-            st.json(report)
-        retrieved = conn.execute("SELECT payload_json FROM audit_logs WHERE session_id = ? AND event_type = 'turn_step' "
-                                 "AND payload_json LIKE '%\"retrieve\"%' ORDER BY id DESC LIMIT 1", (sid,)).fetchone()
-        if retrieved:
-            st.caption(f"RAG docs (last turn): {json.loads(retrieved['payload_json']).get('docs')}")
+            st.json(evidence["report"])
+        if evidence["rag_docs"]:
+            st.caption(f"RAG docs (last turn): {evidence['rag_docs']}")
 
     with t_work:
         for attempt in journal.load_attempts(conn, sid):

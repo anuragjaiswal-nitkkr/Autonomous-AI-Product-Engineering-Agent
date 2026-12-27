@@ -73,7 +73,9 @@ class TurnOutcome(BaseModel):
     confidence: float | None = None
     questions: list[dict[str, str]] = []
     challenges: list[str] = []
-    evidence: list[str] = []
+    evidence: list[str] = Field([], description=(
+        "documents the CLASSIFIER cited for its label (often empty). The bug agent's tool calls, outputs "
+        "and verified evidence quotes are at GET /sessions/{id}/evidence"))
     blocked: bool = False
     approval_id: int | None = None
     error_code: str | None = None
@@ -100,7 +102,30 @@ class TurnOut(BaseModel):
     finished_at: str | None
 
 
+# ------------------------------------------------------------------ evidence (same data as the Evidence tab)
+class EvidenceStep(BaseModel):
+    round: int = Field(description="0 = first investigation, 1 = after a rejected PR")
+    step: int
+    thought: str
+    tool: str
+    args: dict[str, Any]
+    ok: bool
+    output: str
+
+
+class EvidenceOut(BaseModel):
+    session_id: int
+    steps: list[EvidenceStep]
+    report: dict[str, Any] | None = Field(description="latest verified investigation report (evidence quotes)")
+    rag_docs: list[str] = Field(description="knowledge documents retrieved for the last user turn")
+
+
 # ------------------------------------------------------------------ approvals, PRD, tickets, audit
+# Allowed values for list filters, so a wrong value is a 422 instead of a silent empty list.
+ApprovalStatus = Literal["pending", "approved", "rejected"]   # = the CHECK rule on approvals.status
+TicketStatus = Literal["open"]   # the only status the code writes; no status change is built yet (LIMITATIONS)
+
+
 class ApprovalOut(BaseModel):
     id: int
     session_id: int

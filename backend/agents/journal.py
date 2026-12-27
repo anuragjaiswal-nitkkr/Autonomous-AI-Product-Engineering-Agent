@@ -73,6 +73,24 @@ def latest_report(conn: sqlite3.Connection, session_id: int, kind: str) -> dict[
     return json.loads(row["report_json"]) if row else None
 
 
+def evidence_view(conn: sqlite3.Connection, session_id: int) -> dict[str, Any]:
+    """Everything the Evidence tab shows, read from SQLite. The Streamlit UI (direct mode) and the HTTP API
+    both call this one function, so they always show the same information:
+      steps    every tool call of the bug agent, all rounds (round 1 = after a rejected PR)
+      report   the latest verified investigation report (with its evidence quotes), or None
+      rag_docs the knowledge documents retrieved for the last user turn (from the audit log)
+    """
+    rows = conn.execute("SELECT * FROM agent_steps WHERE session_id = ? ORDER BY round, step", (session_id,)).fetchall()
+    steps = [{"round": r["round"], "step": r["step"], "thought": r["thought"], "tool": r["tool"],
+              "args": json.loads(r["args_json"]), "ok": bool(r["ok"]), "output": r["output"]} for r in rows]
+    retrieved = conn.execute("SELECT payload_json FROM audit_logs WHERE session_id = ? AND event_type = 'turn_step' "
+                             "AND payload_json LIKE '%\"retrieve\"%' ORDER BY id DESC LIMIT 1", (session_id,)).fetchone()
+    rag_docs: list[str] = []
+    if retrieved is not None:
+        rag_docs = json.loads(retrieved["payload_json"]).get("docs") or []
+    return {"steps": steps, "report": latest_report(conn, session_id, "investigation"), "rag_docs": rag_docs}
+
+
 def session_tokens(conn: sqlite3.Connection, session_id: int) -> int:
     """All LLM tokens (in + out) spent on this session so far, from the audit log."""
     row = conn.execute("SELECT COALESCE(SUM(tokens_in), 0) + COALESCE(SUM(tokens_out), 0) FROM audit_logs "
