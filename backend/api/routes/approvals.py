@@ -10,16 +10,18 @@
 """
 
 import json
+from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Response
+from fastapi import APIRouter, BackgroundTasks, Query, Response
 
 from backend.agents.pm_agent import approve_prd
 from backend.agents.review import (
     approve_config_change, approve_pull_request, reject_config_change, reject_pull_request)
 from backend.api import turns
-from backend.api.dependencies import Conn, CurrentUser, Svc, can_view_session, knowledge_for, require_llm
+from backend.api.dependencies import (
+    Conn, CurrentUser, Svc, can_view_session, knowledge_for, require_llm, visible_session)
 from backend.api.errors import ApiError
-from backend.api.schemas import ApprovalOut, DecisionIn, DecisionOut
+from backend.api.schemas import ApprovalOut, ApprovalStatus, DecisionIn, DecisionOut
 from backend.core import db
 from backend.core.rbac import require_permission
 
@@ -27,8 +29,10 @@ router = APIRouter(tags=["approvals"])
 
 
 @router.get("/approvals", response_model=list[ApprovalOut])
-def list_approvals(conn: Conn, user: CurrentUser, status: str | None = None,
-                   session_id: int | None = None) -> list[ApprovalOut]:
+def list_approvals(conn: Conn, user: CurrentUser, status: ApprovalStatus | None = None,
+                   session_id: Annotated[int | None, Query(ge=1)] = None) -> list[ApprovalOut]:
+    if session_id is not None:            # 404 if it does not exist, 403 if it is not yours to see
+        visible_session(conn, user, session_id)
     rows = db.fetch_all(conn, "SELECT a.*, s.user_id, s.classification FROM approvals a "
                               "JOIN sessions s ON s.id = a.session_id "
                               "WHERE (? IS NULL OR a.status = ?) AND (? IS NULL OR a.session_id = ?) ORDER BY a.id",

@@ -14,7 +14,7 @@ router = APIRouter(tags=["audit"])
 
 
 @router.get("/audit", response_model=list[AuditOut])
-def list_audit(conn: Conn, user: CurrentUser, session_id: int | None = None,
+def list_audit(conn: Conn, user: CurrentUser, session_id: Annotated[int | None, Query(ge=1)] = None,
                limit: Annotated[int, Query(ge=1, le=500)] = 100) -> list[AuditOut]:
     require_permission(conn, user, "view_audit", session_id)        # ops_user / pm_stakeholder -> 403
     rows = db.fetch_all(conn, "SELECT * FROM audit_logs WHERE (? IS NULL OR session_id = ?) ORDER BY id DESC LIMIT ?",
