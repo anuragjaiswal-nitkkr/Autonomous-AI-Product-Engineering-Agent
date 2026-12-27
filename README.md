@@ -38,16 +38,37 @@ feedback; versioned by date) -> FSM + LLM (clarifier, classifier, bug agent / PM
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 copy .env.example .env          # put your Groq key in .env (optional: offline mode and tests need none)
-.\.venv\Scripts\streamlit.exe run ui\app.py
+.\.venv\Scripts\streamlit.exe run ui\app.py   # direct mode; api mode: see "Demo (Streamlit)"
 ```
 
 The first run downloads two small RAG models from Hugging Face (~90 MB each).
 
 ## Demo (Streamlit)
 
-Sidebar: role, "Today (as_of)", **Offline demo mode (FakeLLM replay)** for when the Groq quota is used
-up (the LLM answers are replayed; tools, git workspace, pytest runs and the DB are real), and the model.
-The current mode is shown in the sidebar. Tabs: FSM & labels, Evidence, PR diff / PRD, Approvals, Audit log.
+The UI has two modes, set with `UI_MODE` in `.env` (or the environment). The screens are the same in both.
+
+| `UI_MODE` | How it works | Login | Live / replay |
+|---|---|---|---|
+| `direct` (default) | the agent runs inside the Streamlit process; no API needed; database `runtime/demo/demo.db` | demo-user dropdown | the sidebar switch **Offline demo mode (FakeLLM replay)** |
+| `api` | every action goes through the FastAPI server at `API_BASE_URL` (default `http://127.0.0.1:8000`); turns are polled until done (limit `UI_TURN_TIMEOUT_SECONDS`, default 300) | username + password form (the demo users below); the JWT stays in Streamlit's session state only | chosen by the API server (`API_LLM_MODE`); shown in the sidebar, the switch is disabled |
+
+```powershell
+# direct mode (default)
+.\.venv\Scripts\streamlit.exe run ui\app.py
+# api mode: terminal 1 = the API (replay: no Groq key needed), terminal 2 = the UI
+$env:API_LLM_MODE = "replay"; .\.venv\Scripts\python.exe -m uvicorn backend.api.main:app --port 8000
+$env:UI_MODE = "api"; .\.venv\Scripts\streamlit.exe run ui\app.py
+```
+
+Both modes apply the **same view rules and RBAC** (direct mode calls the API's own route functions
+in-process): you see your own sessions, engineers/admins see all, PRD sessions are visible to everyone;
+the audit log is for engineer/admin only. Sidebar: who you are, "Today (as_of)" for new sessions, the LLM
+mode, scenario buttons (each starts a NEW session as ops_user), and the session list. **New session**
+(top right) clears the current session: your next message starts a fresh one, so a new problem is never
+added to an old session. Tabs: FSM & labels, Evidence, PR diff / PRD, Approvals, Audit log.
+Replay mode answers only the scenario messages; anything else is explained as "replay supports only the
+listed scenarios". In api mode, a turn still running after the time limit is never resent: click
+**Check again**. PRD Reject is shown disabled ("PRD rejection is not built yet").
 
 | Scenario | Button | What happens |
 |---|---|---|
@@ -76,11 +97,12 @@ silent replay); `live`; `replay`.
 | Endpoint | Who |
 |---|---|
 | `GET /health`, `POST /auth/login` | anyone (no token) |
-| `POST /sessions`, `GET /sessions`, `GET /sessions/{id}` | any role; you see your own sessions, engineers/admins see all, PRD sessions are visible to everyone |
+| `POST /sessions`, `GET /sessions`, `GET /sessions/{id}` (with messages, FSM path, label history) | any role; you see your own sessions, engineers/admins see all, PRD sessions are visible to everyone |
 | `POST /sessions/{id}/messages` -> **202** + `turn_id`; `GET /sessions/{id}/turns/{turn_id}` (poll) | session owner or admin (PRD sessions: any role) |
 | `GET /sessions/{id}/prd`, `POST /prd-conflicts/{id}/resolve` | view rule above; resolve: pm_stakeholder, admin |
 | `GET /approvals`, `POST /approvals/{id}/decision` | PR: engineer/admin (reject -> 202 background re-investigation); config change: admin; PRD: pm_stakeholder/admin |
 | `GET /sessions/{id}/evidence` | view rule above: the bug agent's tool calls, outputs, verified report and RAG docs (the same data as the Streamlit Evidence tab) |
+| `GET /sessions/{id}/patches` | view rule above: every patch attempt (hypothesis, diff, test result) and the escalation report (the PR diff tab) |
 | `GET /tickets?status=&session_id=` | view rule above; `status` must be `open` (the only ticket status that exists yet) |
 | `GET /audit?session_id=&limit=` | engineer, admin |
 
@@ -119,8 +141,8 @@ Earlier stage smoke checks: `scripts/smoke_stage1.py`, `scripts/stage2_smoke.py`
 
 ## Demo users (DEMO ONLY)
 
-The passwords are public on purpose; never reuse them anywhere real. (The UI's role dropdown logs in
-directly for the demo; the HTTP API uses these passwords with `POST /auth/login`.)
+The passwords are public on purpose; never reuse them anywhere real. (In direct mode the UI's user
+dropdown logs in directly; in api mode the UI and the HTTP API use these passwords with `POST /auth/login`.)
 
 | Username | Role | Password |
 |---|---|---|
@@ -133,4 +155,5 @@ directly for the demo; the HTTP API uses these passwords with `POST /auth/login`
 
 - `CLAUDE.md`: project rules - `PROGRESS.md`: status - `DECISION_LOG.md`: why things are the way they are
 - `LIMITATIONS.md`: what is not built, stated honestly - `docs/explainers/`: Stages 1-3 explainers and
-  `fastapi.md` (the API layer, one request step by step, interview questions)
+  `fastapi.md` (the API layer, one request step by step, interview questions) and `ui_api.md` (the two UI
+  modes, one button click to the final answer, interview questions)
