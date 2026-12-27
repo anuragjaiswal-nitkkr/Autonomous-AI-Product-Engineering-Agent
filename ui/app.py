@@ -1,15 +1,23 @@
-"""Minimal Streamlit demo UI. Calls the orchestrator and agents in-process (no API layer).
+"""Streamlit demo UI, in one of two modes (UI_MODE in .env, see README "Streamlit UI"):
+
+    direct (default)  the agent runs inside this Streamlit process (ui/direct_client.py); no API needed.
+                      Database runtime/demo/demo.db; the bug agent works on runtime/demo/workspaces/.
+    api               every action goes through the FastAPI server at API_BASE_URL (ui/api_client.py):
+                      JWT login, background turns polled until done. The orchestrator and the database are
+                      never imported in this mode.
 
     streamlit run ui/app.py
 
-Sidebar: role, "today" (as_of), model / offline mode, scenario quick-load. Main: chat + tabs for the FSM,
-evidence, PR diff / PRD, approvals (RBAC enforced) and the audit log. Uses its own database,
-runtime/demo/demo.db; sandbox_app/ is never modified (the bug agent works on runtime/demo/workspaces/).
+Only setup_direct() / setup_api() know the mode. Everything else uses the AgentClient interface
+(ui/client_base.py), so the screens are identical in both modes, and so are the view rules and RBAC
+(both modes run the API's own route code). Sidebar: who you are, "today" (as_of), LLM mode, scenarios,
+sessions. Main: chat + tabs for the FSM, evidence, PR diff / PRD, approvals and the audit log.
 """
 
 import json
 import sys
-from datetime import date
+from collections.abc import Callable
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -17,179 +25,281 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from backend.agents import journal  # noqa: E402
-from backend.agents.bug_agent import BugAgent, set_session_as_of  # noqa: E402
-from backend.agents.pm_agent import PMAgent, approve_prd, latest_prd, resolve_conflict  # noqa: E402
-from backend.agents.review import (  # noqa: E402
-    approve_config_change, approve_pull_request, reject_config_change, reject_pull_request)
-from backend.core import auth, db  # noqa: E402
-from backend.core.config import PROJECT_ROOT, get_settings  # noqa: E402
-from backend.core.llm import FakeLLM, GroqClient, LLMClient  # noqa: E402
-from backend.core.rag.dense_index import Embedder  # noqa: E402
-from backend.core.rag.documents import seed_knowledge  # noqa: E402
-from backend.core.rag.reranker import Reranker  # noqa: E402
-from backend.core.rbac import PermissionDenied  # noqa: E402
-from backend.engine import fsm, memory  # noqa: E402
-from backend.engine.classifier import classification_history  # noqa: E402
-from backend.engine.knowledge import KnowledgeBase  # noqa: E402
-from backend.engine.orchestrator import Orchestrator  # noqa: E402
-from tests.stage3.fakes import classifier_reply, clarifier_reply  # noqa: E402
-from tests.stage4 import fakes as bug_fakes  # noqa: E402
+from backend.core.config import PROJECT_ROOT, get_settings  # noqa: E402  (settings only, no database)
+from tests.stage4 import fakes as bug_fakes  # noqa: E402  (the demo scenario messages)
 from tests.stage5 import fakes as pm_fakes  # noqa: E402
+from ui.client_base import JSON, AgentClient, ClientError, turn_problem  # noqa: E402
 
 DEMO_DIR = PROJECT_ROOT / "runtime" / "demo"
-DB_PATH = DEMO_DIR / "demo.db"
 MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
-SUFFICIENT = clarifier_reply(sufficient=True, facts={"expected_behaviour": "as described in the request"})
+DEC_13 = date(2026, 12, 13)
 
-
-def _bug_script(label: str, steps: list[str]) -> list[str]:
-    return [SUFFICIENT, classifier_reply(label, 0.88, "Classified from the request and facts."), *steps]
-
-
-# Scenario quick-loads: first message, as_of, offline (FakeLLM) replay script, suggested follow-ups.
+# Scenario quick-loads: first message, as_of, suggested follow-ups (user, text). Started by ops_user, as in
+# the demo script. Replay mode has recorded answers for exactly these conversations.
 SCENARIOS: dict[str, dict[str, Any]] = {
-    "1 Dashboard total": {"text": bug_fakes.S1_REQUEST, "as_of": date(2026, 12, 13),
-                          "script": lambda: _bug_script("bug", bug_fakes.scenario_1()), "next": []},
-    "2 AI productivity": {"text": pm_fakes.S2_REQUEST, "as_of": date(2026, 12, 13),
-                          "script": lambda: [r for _, _, rs in pm_fakes.scenario_2() for r in rs],
+    "1 Dashboard total": {"text": bug_fakes.S1_REQUEST, "as_of": DEC_13, "next": []},
+    "2 AI productivity": {"text": pm_fakes.S2_REQUEST, "as_of": DEC_13,
                           "next": [("ops_user", pm_fakes.S2_ANSWER_1), ("ops_user", pm_fakes.S2_ANSWER_2)]},
-    "3 Calls after 7 PM": {"text": bug_fakes.S3_REQUEST, "as_of": date(2026, 12, 13),
-                           "script": lambda: _bug_script("bug", bug_fakes.scenario_3_before_2027()), "next": []},
-    "3 Calls after 7 PM (2027)": {"text": bug_fakes.S3_REQUEST, "as_of": date(2027, 2, 1),
-                                  "script": lambda: _bug_script("bug", bug_fakes.scenario_3_from_2027()), "next": []},
-    "4 Report export + conflict": {"text": pm_fakes.S4_REQUEST, "as_of": date(2026, 12, 13),
-                                   "script": lambda: [r for _, _, rs in pm_fakes.scenario_4_draft() for r in rs]
-                                   + [pm_fakes.scenario_4_conflict_reply()],
+    "3 Calls after 7 PM": {"text": bug_fakes.S3_REQUEST, "as_of": DEC_13, "next": []},
+    "3 Calls after 7 PM (2027)": {"text": bug_fakes.S3_REQUEST, "as_of": date(2027, 2, 1), "next": []},
+    "4 Report export + conflict": {"text": pm_fakes.S4_REQUEST, "as_of": DEC_13,
                                    "next": [("admin", pm_fakes.S4_CONFLICT)]},
-    "5 DIWALI50": {"text": bug_fakes.S5_REQUEST, "as_of": date(2026, 12, 13),
-                   "script": lambda: _bug_script("bug", bug_fakes.scenario_5()), "next": []},
+    "5 DIWALI50": {"text": bug_fakes.S5_REQUEST, "as_of": DEC_13, "next": []},
 }
 
+ClientFor = Callable[[str], AgentClient]
+
+settings = get_settings()
 st.set_page_config(page_title="AI Product & Engineering Agent", layout="wide")
+state = st.session_state
+state.setdefault("session_id", None)
+state.setdefault("next", {})              # session_id -> suggested messages not sent yet
+state.setdefault("pending_turn", None)    # a turn still running when polling hit the time limit
+state.setdefault("notices", [])           # (kind, text) to show after st.rerun()
+state.setdefault("logins", {})            # api mode: username -> JWT. Kept only here; never shown or logged.
+
+
+def notify(kind: str, text: str) -> None:
+    state.notices.append((kind, text))
+
+
+# ------------------------------------------------------------------ mode setup (the only mode-aware code)
+@st.cache_resource
+def direct_backend() -> Any:
+    """Built once per Streamlit server. Imports the backend, so it is only called in direct mode."""
+    from backend.core.rag.dense_index import Embedder
+    from backend.core.rag.reranker import Reranker
+    from ui.direct_client import DirectBackend
+    demo = settings.model_copy(update={"app_db_path": DEMO_DIR / "demo.db", "workspaces_dir": DEMO_DIR / "workspaces",
+                                       "rag_index_dir": DEMO_DIR / "rag_index"})
+    demo.app_db_path.parent.mkdir(parents=True, exist_ok=True)
+    return DirectBackend(demo, Embedder(demo.embedding_model), Reranker(demo.reranker_model),
+                         now=lambda: datetime.now(timezone.utc))   # an entry point: the real clock is read here
+
+
+def setup_direct() -> tuple[str | None, ClientFor, list[str], JSON]:
+    from ui.direct_client import DirectClient
+    backend = direct_backend()
+    with st.sidebar:
+        username = st.selectbox("Log in as (demo user)", list(backend.users), index=0)
+        offline = st.toggle("Offline demo mode (FakeLLM replay)", value=not settings.has_groq_key,
+                            help="Replays recorded LLM answers for the scenario buttons. Tools, tests and DB are real.")
+        model = st.selectbox("Groq model", MODELS, index=0, disabled=offline)
+    services = backend.services(offline, model)
+
+    def client_for(name: str) -> AgentClient:
+        return DirectClient(services, backend.users[name])
+
+    return username, client_for, list(backend.users), client_for(username).info()
 
 
 @st.cache_resource
-def models() -> tuple[Embedder, Reranker]:
-    settings = get_settings()
-    return Embedder(settings.embedding_model), Reranker(settings.reranker_model)
+def http_client() -> Any:
+    import httpx
+    return httpx.Client(timeout=15.0)
 
 
-def connect() -> Any:
-    conn = db.connect(DB_PATH)
-    db.init_db(conn)
-    if conn.execute("SELECT COUNT(*) FROM knowledge_docs").fetchone()[0] == 0:
-        seed_knowledge(conn, get_settings().knowledge_dir)
-    return conn
+def setup_api() -> tuple[str | None, ClientFor, list[str], JSON]:
+    from ui.api_client import ApiClient
+
+    def client(username: str = "", token: str | None = None) -> ApiClient:
+        return ApiClient(settings.api_base_url, username, token, http=http_client(),
+                         timeout_s=settings.ui_turn_timeout_seconds)
+
+    def client_for(name: str) -> AgentClient:
+        if name not in state.logins:
+            raise ClientError("not_logged_in", f"Log in as {name} first (sidebar) to do this.")
+        return client(name, state.logins[name])
+
+    try:
+        server = client().info()                  # GET /health: is the API up, live or replay?
+    except ClientError as error:
+        st.title("Autonomous AI Product & Engineering Agent")
+        st.error(error.message)
+        st.stop()
+    with st.sidebar:
+        with st.form("login", clear_on_submit=True):
+            st.caption(f"Log in to the API at {settings.api_base_url} (demo users: see README)")
+            name = st.text_input("Username")
+            password = st.text_input("Password", type="password")
+            if st.form_submit_button("Log in") and name:
+                try:
+                    state.logins[name] = client().login(name, password)["access_token"]
+                    state.acting = name                  # the user who just logged in acts from now on
+                except ClientError as error:
+                    st.error(error.message)
+        names = list(state.logins)
+        username = None
+        if names:
+            index = names.index(state.acting) if state.get("acting") in names else 0
+            username = state.acting = st.selectbox("Acting as (logged in)", names, index=index)
+        if username and st.button("Log out"):
+            state.logins.pop(username, None)
+            st.rerun()
+        st.toggle("Offline demo mode (FakeLLM replay)", value=server["llm_mode"] == "replay", disabled=True,
+                  help="In api mode the API server decides live or replay (API_LLM_MODE). Restart it to change.")
+    return username, client_for, list(state.logins), server
 
 
-settings = get_settings().model_copy(update={"workspaces_dir": DEMO_DIR / "workspaces",
-                                             "rag_index_dir": DEMO_DIR / "rag_index"})
-conn = connect()
-users = {u.role: u for u in auth.seed_demo_users(conn, settings)}
-embedder, reranker = models()
-knowledge = KnowledgeBase(conn, embedder, settings.rag_index_dir, reranker, settings.reranker_enabled)
-state = st.session_state
-state.setdefault("fake_llms", {})
-state.setdefault("session_id", None)
-state.setdefault("next", [])
+acting, client_for, available, info = (setup_api if settings.ui_mode == "api" else setup_direct)()
 
-# ------------------------------------------------------------------ sidebar
+
+def do(username: str, work: Callable[[AgentClient], Any]) -> Any:
+    """An action (send, decide, resolve): on failure, remember the message for after st.rerun()."""
+    try:
+        return work(client_for(username))
+    except ClientError as error:
+        if error.code == "login_expired":
+            state.logins.pop(username, None)       # api mode: the token is useless now; log in again
+        notify("error", error.message)
+        return None
+
+
+def read(work: Callable[[AgentClient], Any]) -> Any:
+    """A read for the current screen, as the acting user: on failure, show the message right here."""
+    assert acting is not None
+    try:
+        return work(client_for(acting))
+    except ClientError as error:
+        if error.code == "login_expired":
+            state.logins.pop(acting, None)
+        st.warning(error.message)
+        return None
+
+
+def report_turn(turn: JSON | None, username: str) -> None:
+    if turn is None:
+        return
+    still_running = turn["status"] in ("queued", "running")
+    if still_running:          # polling hit the time limit: never resend; the screen offers "Check again"
+        state.pending_turn = {"session_id": turn["session_id"], "turn_id": turn["id"], "username": username}
+    problem = turn_problem(turn)
+    if problem:
+        notify("warning" if still_running else "error", problem)
+
+
+def send_message(username: str, session_id: int, text: str) -> None:
+    progress = st.empty()
+    turn = do(username, lambda c: c.send(session_id, text, progress=progress.info))
+    progress.empty()
+    report_turn(turn, username)
+
+
+def decide(approval_id: int, decision: str, comment: str) -> None:
+    assert acting is not None
+    progress = st.empty()
+    result = do(acting, lambda c: c.decide(approval_id, decision, comment, progress=progress.info))
+    progress.empty()
+    if result:
+        notify("success", result["message"])
+        report_turn(result.get("turn_result"), acting)
+    st.rerun()
+
+
+# ------------------------------------------------------------------ sidebar (both modes)
+LLM_TEXT = {"replay": "OFFLINE replay (recorded answers)", "live": "LIVE Groq", "unavailable": "no LLM configured"}
 with st.sidebar:
-    st.header("Demo controls")
-    role = st.selectbox("Log in as (role)", list(users), index=0)
-    user = users[role]
-    as_of = st.date_input("Today (as_of)", value=date(2026, 12, 13))
-    offline = st.toggle("Offline demo mode (FakeLLM replay)", value=not settings.has_groq_key,
-                        help="Replays recorded LLM answers for the scenario buttons. Tools, tests and DB are real.")
-    model = st.selectbox("Groq model", MODELS, index=0, disabled=offline)
-    st.info(f"Mode: **{'OFFLINE replay (FakeLLM)' if offline else 'LIVE Groq ' + model}**")
+    st.info(f"UI mode: **{info['ui_mode']}** | LLM: **{LLM_TEXT.get(info['llm_mode'], info['llm_mode'])}"
+            f"{' ' + info['model'] if info['model'] else ''}**"
+            + (" (chosen by the API server)" if info["ui_mode"] == "api" else ""))
+if acting is None:                                     # api mode, nobody logged in yet
+    st.title("Autonomous AI Product & Engineering Agent")
+    st.info("Log in with a demo user in the sidebar (usernames and passwords: README, Demo users).")
+    st.stop()
+with st.sidebar:
+    as_of = st.date_input("Today (as_of) for new sessions", value=DEC_13)
 
     st.subheader("Scenarios")
+    st.caption("Each starts a NEW session as ops_user.")
     for name, spec in SCENARIOS.items():
         if st.button(name, width="stretch"):
-            orch_owner = users["ops_user"]
-            sid = int(conn.execute("INSERT INTO sessions (user_id, title) VALUES (?, ?)",
-                                   (orch_owner.id, name)).lastrowid)
-            set_session_as_of(conn, sid, spec["as_of"], "demo_ui")
-            state.session_id = sid
-            state.fake_llms[sid] = spec["script"]()
-            state.pending_text = (orch_owner.role, spec["text"])
-            state.next = list(spec["next"])
+            created = do("ops_user", lambda c, n=name, s=spec: c.create_session(n, s["as_of"]))
+            if created:
+                state.session_id = created["id"]
+                state.next[created["id"]] = list(spec["next"])
+                state.pending_send = ("ops_user", created["id"], spec["text"])
 
-    sessions = conn.execute("SELECT id, title, fsm_state FROM sessions ORDER BY id DESC").fetchall()
-    if sessions:
-        labels = {f"#{s['id']} {s['title'][:30]} [{s['fsm_state']}]": s["id"] for s in sessions}
-        current = next((k for k, v in labels.items() if v == state.session_id), list(labels)[0])
-        state.session_id = labels[st.selectbox("Session", list(labels), index=list(labels).index(current))]
-    if st.button("New empty session"):
-        sid = int(conn.execute("INSERT INTO sessions (user_id, title) VALUES (?, ?)", (user.id, "new request")).lastrowid)
-        set_session_as_of(conn, sid, as_of, "demo_ui")
-        state.session_id = sid
-
-
-def llm_for(session_id: int | None) -> LLMClient:
-    if offline:
-        if session_id not in state.fake_llms or not isinstance(state.fake_llms[session_id], FakeLLM):
-            replies = state.fake_llms.get(session_id) or []
-            state.fake_llms[session_id] = FakeLLM(responses=list(replies), conn=conn, cache_enabled=False)
-        llm = state.fake_llms[session_id]
-        llm.conn = conn
-        return llm
-    return GroqClient(settings.model_copy(update={"groq_model": model}), conn=conn)
-
-
-def session_today(session_id: int | None) -> date:
-    row = conn.execute("SELECT as_of FROM sessions WHERE id = ?", (session_id,)).fetchone() if session_id else None
-    return date.fromisoformat(row["as_of"]) if row and row["as_of"] else as_of
-
-
-sid = state.session_id
-llm = llm_for(sid)
-today = session_today(sid)
-bug_agent = BugAgent(conn, llm, knowledge, settings, today=lambda: today)
-orchestrator = Orchestrator(conn, llm, knowledge, today=lambda: today, bug_agent=bug_agent, pm_agent=PMAgent(conn, llm))
-
-
-def send(as_user: auth.User, text: str) -> None:
-    with st.spinner("Agent working (investigation and test runs can take ~20 s)..."):
-        try:
-            orchestrator.handle_message(sid, as_user, text)
-        except PermissionDenied as denied:
-            st.error(f"RBAC denied: {denied}")
-
+    sessions = read(lambda c: c.list_sessions()) or []       # only the sessions this user may view
+    options: dict[str, int | None] = {"(new session)": None}
+    options.update({f"#{s['id']} {s['title'][:30]} [{s['fsm_state']}]": s["id"] for s in sessions})
+    ids = list(options.values())
+    if state.session_id not in ids:
+        st.warning(f"Session #{state.session_id} is private: {acting} may not view it.")
+        state.session_id = None
+    chosen = st.selectbox("Session", list(options), index=ids.index(state.session_id))
+    state.session_id = options[chosen]
 
 # ------------------------------------------------------------------ main
-st.title("Autonomous AI Product & Engineering Agent")
-st.caption("guardrail -> RBAC -> memory -> typed RAG -> FSM + LLM -> verifier -> audit")
+title, new_button = st.columns([5, 1])
+title.title("Autonomous AI Product & Engineering Agent")
+title.caption("guardrail -> RBAC -> memory -> typed RAG -> FSM + LLM -> verifier -> audit")
+if new_button.button("New session", type="primary", help="Start a fresh session, so a new problem is "
+                                                         "never added to the current one"):
+    state.session_id = None
+    st.rerun()
+for kind, text in state.notices:
+    getattr(st, kind)(text)
+state.notices = []
+
+pending_send = state.pop("pending_send", None)
+if pending_send:                                       # a scenario button was clicked
+    send_message(*pending_send)
+    st.rerun()
+
+sid = state.session_id
 if sid is None:
-    st.write("Pick a scenario in the sidebar, or start a new session.")
+    st.info(f"**New session.** Describe the problem below as **{acting}**. It starts a NEW session "
+            f"(as_of {as_of}), or pick a scenario / an existing session in the sidebar.")
+    typed = st.chat_input(f"New problem as {acting}")
+    if typed:
+        created = do(acting, lambda c: c.create_session(typed[:60], as_of))
+        if created:
+            state.session_id = created["id"]
+            send_message(acting, created["id"], typed)
+        st.rerun()
     st.stop()
 
-pending = state.pop("pending_text", None)
-if pending:
-    send(users[pending[0]], pending[1])
-
-session = dict(conn.execute("SELECT * FROM sessions WHERE id = ?", (sid,)).fetchone())
+session = read(lambda c: c.session(sid))
+if session is None:
+    st.stop()
 c1, c2, c3, c4 = st.columns(4)
-c1.metric("Session", f"#{sid}")
+c1.metric("Session", f"#{sid} ({session['owner']})")
 c2.metric("FSM state", session["fsm_state"])
 c3.metric("Label", session["classification"] or "-")
-c4.metric("as_of", session["as_of"] or str(as_of))
+c4.metric("as_of", session["as_of"] or "real today")
+
+pending = state.pending_turn if state.pending_turn and state.pending_turn["session_id"] == sid else None
+if pending:
+    note, check = st.columns([4, 1])
+    note.warning(f"Turn #{pending['turn_id']} is still running on the server. It was NOT sent again.")
+    if check.button("Check again"):
+        turn = do(pending["username"], lambda c: c.turn(sid, pending["turn_id"]))
+        if turn and turn["status"] in ("done", "failed"):
+            state.pending_turn = None
+            problem = turn_problem(turn)
+            if problem:
+                notify("error", problem)
+            else:
+                notify("success", f"Turn #{turn['id']} finished.")
+        elif turn:
+            notify("info", f"Turn #{turn['id']} is still {turn['status']}.")
+        st.rerun()
 
 chat, tabs_col = st.columns([1, 1])
 with chat:
-    for message in memory.get_messages(conn, sid):
+    for message in session["messages"]:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
-    for who, text in list(state.next):
-        if st.button(f"Send suggested message as {who}: \"{text[:70]}...\"", key=f"next-{text[:20]}"):
-            state.next.remove((who, text))
-            send(users[who], text)
+    for i, (who, text) in enumerate(list(state.next.get(sid, []))):
+        missing = "" if who in available else f" (log in as {who} first)"
+        if st.button(f"Send suggested message as {who}: \"{text[:70]}...\"{missing}", key=f"next-{sid}-{i}",
+                     disabled=bool(missing or pending)):
+            state.next[sid].remove((who, text))
+            send_message(who, sid, text)
             st.rerun()
-    typed = st.chat_input(f"Message as {role}")
+    typed = st.chat_input(f"Message as {acting}", disabled=bool(pending))
     if typed:
-        send(user, typed)
+        send_message(acting, sid, typed)
         st.rerun()
 
 with tabs_col:
@@ -197,102 +307,96 @@ with tabs_col:
         ["FSM & labels", "Evidence", "PR diff / PRD", "Approvals", "Audit log"])
 
     with t_state:
-        st.write(" -> ".join(fsm.fsm_path(conn, sid)))
-        st.dataframe([{"label": h["label"], "confidence": h["confidence"], "rationale": h["rationale"][:150],
-                       "previous": h["evidence"].get("previous_label")} for h in classification_history(conn, sid)],
-                     width="stretch")
+        st.write(" -> ".join(session["fsm_path"]))
+        st.dataframe([{"label": h["label"], "confidence": h["confidence"], "rationale": (h["rationale"] or "")[:150],
+                       "previous": h["previous_label"]} for h in session["labels"]], width="stretch")
 
     with t_evidence:
-        # the same function serves GET /sessions/{id}/evidence, so the UI and the API show the same evidence
-        evidence = journal.evidence_view(conn, sid)
-        for step in evidence["steps"]:
-            with st.expander(f"round {step['round']} step {step['step']}: {step['tool']} "
-                             f"{'ok' if step['ok'] else 'FAILED'} - {step['thought'][:80]}"):
-                st.code(json.dumps(step["args"], indent=1))
-                st.text(step["output"][:3000])
-        if evidence["report"]:
-            st.subheader("Investigation report (verified)")
-            st.json(evidence["report"])
-        if evidence["rag_docs"]:
-            st.caption(f"RAG docs (last turn): {evidence['rag_docs']}")
+        # one function (journal.evidence_view) serves both modes, so they always show the same evidence
+        evidence = read(lambda c: c.evidence(sid))
+        if evidence:
+            for step in evidence["steps"]:
+                with st.expander(f"round {step['round']} step {step['step']}: {step['tool']} "
+                                 f"{'ok' if step['ok'] else 'FAILED'} - {step['thought'][:80]}"):
+                    st.code(json.dumps(step["args"], indent=1))
+                    st.text(step["output"][:3000])
+            if evidence["report"]:
+                st.subheader("Investigation report (verified)")
+                st.json(evidence["report"])
+            if evidence["rag_docs"]:
+                st.caption(f"RAG docs (last turn): {evidence['rag_docs']}")
 
     with t_work:
-        for attempt in journal.load_attempts(conn, sid):
-            st.markdown(f"**Attempt {attempt.attempt}**: {attempt.hypothesis} -> `{attempt.test_summary}`")
-            if attempt.wrong_assumption:
-                st.caption(f"Wrong assumption: {attempt.wrong_assumption}")
-            st.code(attempt.diff or "(no diff)", language="diff")
-        escalation = journal.latest_report(conn, sid, "escalation")
-        if escalation:
-            st.subheader("Escalation report")
-            st.json(escalation)
-        prd = latest_prd(conn, sid)
-        if prd:
-            versions = [r["version"] for r in conn.execute("SELECT version FROM prd_versions WHERE session_id = ? "
-                                                           "ORDER BY version", (sid,))]
-            chosen = st.selectbox("PRD version", versions, index=len(versions) - 1)
-            row = conn.execute("SELECT content_json FROM prd_versions WHERE session_id = ? AND version = ?",
-                               (sid, chosen)).fetchone()
-            st.json(json.loads(row["content_json"]))
+        patches = read(lambda c: c.patches(sid))
+        if patches:
+            for attempt in patches["attempts"]:
+                st.markdown(f"**Attempt {attempt['attempt']}**: {attempt['hypothesis']} -> `{attempt['test_summary']}`")
+                if attempt["wrong_assumption"]:
+                    st.caption(f"Wrong assumption: {attempt['wrong_assumption']}")
+                st.code(attempt["diff"] or "(no diff)", language="diff")
+            if patches["escalation"]:
+                st.subheader("Escalation report")
+                st.json(patches["escalation"])
+        prd = read(lambda c: c.prd(sid))
+        if prd and prd["versions"]:
+            versions = {v["version"]: v for v in prd["versions"]}
+            chosen_version = st.selectbox("PRD version", list(versions), index=len(versions) - 1)
+            st.json(versions[chosen_version]["content"])
             st.subheader("Requirement items (full history)")
-            st.dataframe([dict(r) for r in conn.execute("SELECT item_key, text, status, source_user, version_added "
-                                                         "FROM prd_items WHERE session_id = ? ORDER BY id", (sid,))],
-                         width="stretch")
-            conflicts = [dict(r) for r in conn.execute("SELECT * FROM prd_conflicts WHERE session_id = ?", (sid,))]
-            if conflicts:
+            st.dataframe([{k: i[k] for k in ("item_key", "text", "status", "source_user", "version_added")}
+                          for i in prd["items"]], width="stretch")
+            if prd["conflicts"]:
                 st.subheader("Conflicts")
-                st.dataframe(conflicts, width="stretch")
+                st.dataframe(prd["conflicts"], width="stretch")
 
     with t_approve:
-        st.caption(f"Acting as **{role}**. Wrong role -> the denial is shown and audited.")
-        rows = conn.execute("SELECT * FROM approvals WHERE session_id = ? ORDER BY id", (sid,)).fetchall()
+        st.caption(f"Acting as **{acting}**. Wrong role -> the denial is shown and audited.")
+        rows = read(lambda c: c.approvals(sid)) or []
         for row in rows:
-            payload = json.loads(row["payload_json"])
+            payload = row["payload"]
             st.markdown(f"**#{row['id']} {row['kind']}** - {row['status']}"
                         + (f" by {row['decided_by']}" if row["decided_by"] else ""))
             if row["kind"] == "config_change":
                 st.write(f"{payload['section']}.{payload['key']}: {payload['current_value']} -> {payload['new_value']}")
+            if row["kind"] == "pr" and payload.get("diff"):
+                with st.expander("PR diff"):
+                    st.code(payload["diff"], language="diff")
             if row["status"] != "pending":
                 continue
             comment = st.text_input("Comment (required to reject)", key=f"c{row['id']}")
-            a, r = st.columns(2)
-            try:
-                if a.button("Approve", key=f"a{row['id']}"):
-                    {"pr": approve_pull_request, "config_change": approve_config_change}.get(
-                        row["kind"], lambda c, u, i, *_: approve_prd(c, u, i))(conn, user, row["id"], comment)
-                    st.rerun()
-                if row["kind"] != "prd" and r.button("Reject", key=f"r{row['id']}"):
-                    {"pr": reject_pull_request, "config_change": reject_config_change}[row["kind"]](
-                        conn, knowledge, user, row["id"], comment)
-                    st.rerun()
-            except PermissionDenied as denied:
-                st.error(f"RBAC denied: {denied}")
-            except Exception as error:  # noqa: BLE001 - show any rule violation to the demo user
-                st.error(str(error))
-        for conflict in conn.execute("SELECT * FROM prd_conflicts WHERE session_id = ? AND status = 'open'", (sid,)):
+            approve_col, reject_col = st.columns(2)
+            if approve_col.button("Approve", key=f"a{row['id']}", disabled=bool(pending)):
+                decide(row["id"], "approve", comment)
+            if row["kind"] == "prd":          # the API answers 501 for this: do not offer a button that always fails
+                reject_col.button("Reject", key=f"r{row['id']}", disabled=True, help="PRD rejection is not built yet")
+                reject_col.caption("PRD rejection is not built yet")
+            elif reject_col.button("Reject", key=f"r{row['id']}", disabled=bool(pending)):
+                decide(row["id"], "reject", comment)
+        for conflict in (prd or {}).get("conflicts", []):
+            if conflict["status"] != "open":
+                continue
             st.markdown(f"**Conflict #{conflict['id']} on {conflict['item_key']}**")
             st.write(f"A (agreed, {conflict['existing_source']}): {conflict['existing_text']}")
             st.write(f"B (new, {conflict['new_source']}): {conflict['new_text']}")
             merged = st.text_input("Merged text (for merge)", key=f"m{conflict['id']}")
-            k, t, m = st.columns(3)
-            try:
-                for column, choice in ((k, "keep_existing"), (t, "take_new"), (m, "merge")):
-                    if column.button(choice, key=f"{choice}{conflict['id']}"):
-                        resolve_conflict(conn, user, conflict["id"], choice, merged)
-                        st.rerun()
-            except PermissionDenied as denied:
-                st.error(f"RBAC denied: {denied}")
-            except ValueError as error:
-                st.error(str(error))
+            for column, choice in zip(st.columns(3), ("keep_existing", "take_new", "merge")):
+                if column.button(choice, key=f"{choice}{conflict['id']}"):
+                    result = do(acting, lambda c, i=conflict["id"], ch=choice: c.resolve(i, ch, merged))
+                    if result:
+                        notify("success", result["message"])
+                    st.rerun()
         if not rows:
             st.write("No approvals for this session yet.")
 
     with t_audit:
-        audit_rows = [dict(r) for r in conn.execute(
-            "SELECT id, actor, event_type, fsm_from, fsm_to, tool_name, model, tokens_in, tokens_out, latency_ms, "
-            "est_cost_usd, substr(payload_json, 1, 200) AS payload FROM audit_logs WHERE session_id = ? ORDER BY id DESC",
-            (sid,))]
-        totals = conn.execute("SELECT COALESCE(SUM(tokens_in),0), COALESCE(SUM(tokens_out),0), COALESCE(SUM(est_cost_usd),0), "
-                              "COUNT(*) FROM audit_logs WHERE session_id = ? AND event_type = 'llm_call'", (sid,)).fetchone()
-        st.write(f"LLM calls: {totals[3]} | tokens in/out: {totals[0]}/{totals[1]} | est. cost ${totals[2]:.5f}")
-        st.dataframe(audit_rows, width="stretch", height=400)
+        audit_rows = read(lambda c: c.audit(sid))   # engineer / admin only (RBAC view_audit), in both modes
+        if audit_rows is not None:
+            llm_calls = [r for r in audit_rows if r["event_type"] == "llm_call"]
+            st.write(f"LLM calls: {len(llm_calls)} | tokens in/out: {sum(r['tokens_in'] or 0 for r in llm_calls)}/"
+                     f"{sum(r['tokens_out'] or 0 for r in llm_calls)} | est. cost "
+                     f"${sum(r['est_cost_usd'] or 0 for r in llm_calls):.5f}"
+                     + (" (latest 500 events)" if len(audit_rows) == 500 else ""))
+            st.dataframe([{**{k: r[k] for k in ("id", "actor", "event_type", "fsm_from", "fsm_to", "tool_name",
+                                                 "model", "tokens_in", "tokens_out", "latency_ms", "est_cost_usd")},
+                           "payload": json.dumps(r["payload"])[:200] if r["payload"] else None} for r in audit_rows],
+                         width="stretch", height=400)

@@ -61,6 +61,13 @@ class Settings(BaseSettings):
     # replay = replays the recorded demo-scenario answers (FakeLLM); shown in /health and every turn result
     api_llm_mode: Literal["auto", "live", "replay"] = "auto"
 
+    # --- Streamlit UI (v2 Stage 2) ---
+    # direct = the UI runs the agent in its own process (no API needed; runtime/demo/demo.db)
+    # api    = every action goes through the FastAPI server at api_base_url (JWT login, polled turns)
+    ui_mode: Literal["direct", "api"] = "direct"
+    api_base_url: str = "http://127.0.0.1:8000"
+    ui_turn_timeout_seconds: float = 300.0   # api mode: stop polling after this (the turn keeps running)
+
     # --- Guardrails / faults ---
     max_input_chars: int = 4000
     faults: str = ""  # e.g. "llm_timeout,db_error:2"  (see backend/core/faults.py)

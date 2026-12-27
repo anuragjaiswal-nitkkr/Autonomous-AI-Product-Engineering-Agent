@@ -47,16 +47,26 @@ CORE_ERRORS: dict[type[Exception], tuple[int, str]] = {
 }
 
 
-def install_error_handlers(app: FastAPI) -> None:
-    @app.exception_handler(ApiError)
-    async def api_error(_request: Request, error: ApiError) -> JSONResponse:
-        return error_response(error.status, error.code, error.message)
-
+def describe_error(error: Exception) -> tuple[int, str, str] | None:
+    """(HTTP status, code, safe message) for an ApiError or a known core exception; None for anything else.
+    Used by the HTTP handlers below AND by the Streamlit DirectClient, so both modes report the same."""
+    if isinstance(error, ApiError):
+        return error.status, error.code, error.message
     for exception_type, (status, code) in CORE_ERRORS.items():
-        def handler(_request: Request, error: Exception, status: int = status, code: str = code) -> JSONResponse:
+        if isinstance(error, exception_type):
             message = "the AI model is unavailable; try again later" if code == "llm_unavailable" else str(error)
-            return error_response(status, code, message)
-        app.add_exception_handler(exception_type, handler)
+            return status, code, message
+    return None
+
+
+def install_error_handlers(app: FastAPI) -> None:
+    def known_error(_request: Request, error: Exception) -> JSONResponse:
+        described = describe_error(error)
+        assert described is not None      # registered only for ApiError and the CORE_ERRORS types
+        return error_response(*described)
+
+    for exception_type in (ApiError, *CORE_ERRORS):
+        app.add_exception_handler(exception_type, known_error)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_request(_request: Request, error: RequestValidationError) -> JSONResponse:

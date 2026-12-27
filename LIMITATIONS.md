@@ -95,10 +95,10 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   first 3 requirements.
 - **PRD sessions are collaborative:** after classification any role may post a requirement to a
   feature/enhancement session (that is how a second stakeholder joins); approvals stay RBAC-protected.
-- **UI login is a role dropdown** (no password) for the demo; JWT login is used by the HTTP API
-  (v2) but the Streamlit UI still calls the orchestrator in-process, not the API.
+- **UI login:** see "Streamlit UI (v2 Stage 2)" below (direct mode: a dropdown without a password;
+  api mode: JWT login).
 - **Offline demo mode replays recorded LLM answers** for the scenario buttons; typing a different message
-  in offline mode has no recorded answer and shows the "model unavailable" message.
+  has no recorded answer, and the UI explains that replay supports only the listed scenarios.
 - **Free-tier rate limits:** Groq allows ~8,000 tokens/minute and 200,000 tokens/day per model; one
   scenario uses 5-40k tokens. Live runs wait on retry-after and fall back to gpt-oss-20b; when both
   daily quotas are spent the agent pauses (state kept) and the demo uses offline mode.
@@ -124,8 +124,8 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   so "turn in progress" is simulated by inserting a turn row; the uvicorn check ran one real turn while
   other requests were served.
 - **Auth:** no rate limiting on `/auth/login`; tokens cannot be revoked before they expire; a token stays
-  valid if its user is deleted (users are never deleted in this app). No CORS settings (no browser
-  front end calls the API yet).
+  valid if its user is deleted (users are never deleted in this app). No CORS settings (the Streamlit UI
+  calls the API from its server process, not from the browser, so it needs none).
 - **Visibility filters run in Python** over all sessions/approvals/tickets: fine for a demo database,
   would need SQL filtering and pagination at scale. `GET /audit` has a limit (max 500) but no paging cursor.
 - After a PR rejection only the bug agent's follow-up runs in the background; a rejected **config change**
@@ -137,3 +137,29 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - The turn result's `evidence` field holds only the documents the **classifier** cited (often empty, e.g.
   in the replay recordings). The bug agent's tool calls and verified evidence are a separate endpoint,
   `GET /sessions/{id}/evidence`, not part of the turn result.
+
+
+## Streamlit UI (v2 Stage 2)
+- **Direct mode has no real login: the sidebar dropdown lets anyone act as any demo user, including
+  admin.** The view rules and RBAC are enforced for the CHOSEN user (the same code as the API), but who
+  you are is not checked. Before a public deployment of direct mode, add a password step (for example
+  `auth.authenticate` before a user is accepted) or deploy api mode, which needs the demo passwords.
+  The demo passwords themselves are public (README), so neither mode is private for a real company.
+- **The page waits while a turn runs.** Direct mode runs the turn inside the Streamlit script (one
+  progress line, no live steps). Api mode polls every second until done/failed or the time limit
+  (`UI_TURN_TIMEOUT_SECONDS`, default 300 s); then it shows "still running" and a **Check again** button
+  (one GET). It never resends the message.
+- **The JWT lives in Streamlit's session state** (server memory, per browser tab). Reloading the page
+  loses it (log in again). There is no refresh token: after `JWT_EXPIRY_MINUTES` the next action says
+  "login expired" and drops the token. Tokens cannot be revoked (see "Auth").
+- **The two modes use different databases** (direct: `runtime/demo/demo.db`; api: the server's
+  `runtime/app.db`), so a session made in one mode does not appear in the other.
+- **Replay scripts are in memory** in both modes: after a restart a half-finished replay session cannot
+  continue (start a new one from a scenario button).
+- In api mode the UI still imports the demo scenario texts from `tests/stage4|5/fakes.py` (which loads
+  `backend.core.llm`, `audit`, `config`), but no orchestrator, agent, API route, database or RAG code
+  (tested in `tests/ui/test_app_starts.py`).
+- The Audit log tab shows the latest 500 events of a session (the API's maximum page).
+- UI tests drive the clients (`AgentClient`) and start `app.py` with Streamlit's AppTest only in api mode
+  with the API down. Clicking through the screens with a logged-in user was checked by hand (AppTest
+  scripts against a real uvicorn), not by an automated test.
