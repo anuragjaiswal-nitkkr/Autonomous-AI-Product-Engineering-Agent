@@ -348,3 +348,59 @@ Each entry: approaches considered → rejected → chosen, and why.
 - "Offline demo mode (FakeLLM replay)" replays the scripted scenario answers (the same ones the tests use)
   when the Groq quota is exhausted; it is clearly labelled on screen. Tools, workspaces and tests stay real.
 
+
+---
+
+## D-039 · HTTP API: FastAPI as a thin layer (v2 Stage 1)
+- **Considered:** Flask, Django REST Framework, FastAPI.
+- **Rejected:** Flask needs extra libraries for request validation and API docs; Django brings an ORM and
+  a project layout we do not use (we chose plain sqlite3 in D-014).
+- **Chosen:** FastAPI. It validates every request and response with Pydantic (already our models library),
+  generates interactive docs at `/docs` for free, and has `Depends()` for the per-request database
+  connection and the JWT user. The API adds no business logic: routes call the existing orchestrator,
+  agents, review/PRD functions and RBAC, and map their exceptions to HTTP codes in one place (`errors.py`).
+- The user and role come only from the verified JWT (existing `auth.verify_token`, injected clock).
+  Permissions stay in the one `rbac.PERMISSIONS` table (one new entry, `view_any_session`).
+- **Session view rule:** owner; engineer/admin (reviewers: they approve PRs and read the audit log);
+  and anyone for feature/enhancement sessions, which are collaborative by design (D-037). Everything else
+  is private (403, audited). The posting rule was moved into `orchestrator.may_post()` so the API checks it
+  before queueing (clean 403) without a second copy.
+
+## D-040 · Long turns: 202 + polling instead of a blocking request (v2 Stage 1)
+- A bug-agent turn runs real pytest suites and several LLM calls: 5 s with replayed answers, 20 s+ live.
+- **Considered:** a blocking request; WebSockets / server-sent events; 202 Accepted + polling.
+- **Rejected:** blocking ties up a connection and hits client/proxy timeouts; WebSockets/SSE are more code
+  on both sides for a demo that only needs "is it done yet?".
+- **Chosen:** `POST /sessions/{id}/messages` saves a `queued` turn and returns **202 + turn_id** at once;
+  the client polls `GET /sessions/{id}/turns/{turn_id}` (queued -> running -> done | failed). A rejected PR
+  re-investigation is started the same way (202 + turn_id). Simple, stateless, easy to test.
+- **One active turn per session**, enforced twice: a check (clean 409) and a partial UNIQUE index on
+  `turns(session_id) WHERE status IN ('queued','running')`, so even two simultaneous requests cannot both
+  start one. Approvals and conflict resolutions also return 409 while a turn runs.
+- An LLM failure or a paused agent inside a turn is saved as `failed` with a short reason; any other
+  exception is logged on the server and saved as `internal_error` (no stack trace to the client).
+
+## D-041 · FastAPI BackgroundTasks instead of Celery / RQ, for now (v2 Stage 1)
+- **Considered:** Celery or RQ with Redis; a thread pool of our own; FastAPI `BackgroundTasks`.
+- **Rejected for now:** Celery/RQ need a broker (Redis) and a worker process: more moving parts to run,
+  explain and dockerise than this single-user demo needs.
+- **Chosen:** `BackgroundTasks`. A sync task runs in Starlette's worker thread pool after the response is
+  sent, so other requests are not blocked. Each turn opens its OWN SQLite connection in its own thread
+  (sqlite3 connections must not be shared across threads); WAL mode lets readers continue during writes.
+- **Honest trade-off:** it is not a durable queue. If the process stops, a running turn is lost; on startup
+  such turns are marked `failed` ("interrupted, send again"). No retries, single process only (see
+  LIMITATIONS.md). The `turns` table already has what a real queue would need (status, timestamps,
+  result), so moving to RQ/Celery later changes the runner, not the API.
+
+## D-042 · LLM mode and replay are explicit; safe migration for old databases (v2 Stage 1)
+- `API_LLM_MODE`: `auto` (default) = live Groq if a key is set, otherwise LLM turns are refused with 503;
+  `replay` = the recorded scenario answers (the same scripts as the tests and the Streamlit offline mode).
+  **Replay is never chosen silently:** `/health`, every turn row and every turn result carry `llm_mode`,
+  and the audit log shows model `replay`.
+- A `runtime/app.db` created in Stage 2 had `prd_items` without the status `'disputed'`. SQLite cannot
+  alter a CHECK, so `init_db` rebuilds such a table with SQLite's documented recipe (create new, copy
+  every row, drop, rename) in ONE transaction, checking the row count. It compares only the column part
+  of the stored CREATE TABLE text (after a RENAME, SQLite quotes the table name), so a second run is a
+  no-op. Tested on a copy of the old schema and on a copy of the real file; the real file was backed up
+  to `runtime/app.db.backup-pre-v2` (git-ignored) before the first run.
+- PRD rejection is not built: the API answers **501 Not Implemented** (honest), not 422.

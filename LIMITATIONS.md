@@ -84,23 +84,49 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - Token limit counts the audit's LLM tokens per session; cached answers count as 0.
 
 ## PM agent and demo (v1-demo)
-- **Not built (time):** the FastAPI layer (the Streamlit UI calls the orchestrator in-process), Docker,
+- **Not built (time):** Docker,
   the full evaluation suite for all agents (only `evals/run_scenarios.py`, the RAG eval and the
   classification eval exist), a follow-up scheduler for open questions/owners, and delivery validation
   (the VALIDATING state after a release is never entered). These were cut to make all 5 scenarios
   demoable by the deadline.
-- **Minimal PM agent:** PRD rejection is not implemented (approve only); conflict detection is one LLM
+- **Minimal PM agent:** PRD rejection is not implemented (approve only; the API answers
+  `501 Not Implemented`); conflict detection is one LLM
   call over the current items (the code only accepts a conflict with an AGREED item key); tickets are the
   first 3 requirements.
 - **PRD sessions are collaborative:** after classification any role may post a requirement to a
   feature/enhancement session (that is how a second stakeholder joins); approvals stay RBAC-protected.
-- **UI login is a role dropdown** (no password) for the demo; JWT auth exists in `backend/core/auth.py`
-  but is not wired to the UI.
+- **UI login is a role dropdown** (no password) for the demo; JWT login is used by the HTTP API
+  (v2) but the Streamlit UI still calls the orchestrator in-process, not the API.
 - **Offline demo mode replays recorded LLM answers** for the scenario buttons; typing a different message
   in offline mode has no recorded answer and shows the "model unavailable" message.
 - **Free-tier rate limits:** Groq allows ~8,000 tokens/minute and 200,000 tokens/day per model; one
   scenario uses 5-40k tokens. Live runs wait on retry-after and fall back to gpt-oss-20b; when both
   daily quotas are spent the agent pauses (state kept) and the demo uses offline mode.
-- A database created before v1-demo has the old `prd_items` status check (no 'disputed'); delete
-  `runtime/demo/demo.db` to recreate it.
+- A database created before v1-demo has the old `prd_items` status check (no 'disputed'). Since v2,
+  `init_db` rebuilds that table automatically and keeps every row (DECISION_LOG D-042); no need to delete it.
 
+
+## HTTP API (v2 Stage 1)
+- **Background turns are NOT a durable job queue.** They are FastAPI `BackgroundTasks` inside the API
+  process. If the process stops, a running turn is lost; on the next start it is marked `failed`
+  ("interrupted, send again"). Nothing is retried automatically. A user message may already have been
+  saved when the crash happened, so resending can show it twice in the history.
+- **Single process only.** Startup marks EVERY queued/running turn as failed, which would be wrong if
+  several uvicorn workers shared one database (one worker would fail another's live turns). Run one worker.
+  The one-active-turn-per-session rule itself is enforced by the database and holds across processes.
+- **Polling only:** no push (WebSocket/SSE). Clients poll `GET /sessions/{id}/turns/{turn_id}`.
+- **Replay mode** knows only the exact first messages of the demo scenarios; any other message fails with
+  `llm_unavailable`. Its scripts are held in memory, so a half-finished replay session cannot continue
+  after a restart. After a rejected PR, replay has no recorded second investigation: the follow-up turn
+  fails as `agent_paused` (state kept, as with a real LLM outage). Replay imports the test scripts from
+  `tests/` (as the Streamlit offline mode does).
+- **Tests do not prove real concurrency.** FastAPI's TestClient runs background tasks before it returns,
+  so "turn in progress" is simulated by inserting a turn row; the uvicorn check ran one real turn while
+  other requests were served.
+- **Auth:** no rate limiting on `/auth/login`; tokens cannot be revoked before they expire; a token stays
+  valid if its user is deleted (users are never deleted in this app). No CORS settings (no browser
+  front end calls the API yet).
+- **Visibility filters run in Python** over all sessions/approvals/tickets: fine for a demo database,
+  would need SQL filtering and pagination at scale. `GET /audit` has a limit (max 500) but no paging cursor.
+- After a PR rejection only the bug agent's follow-up runs in the background; a rejected **config change**
+  escalates immediately (no LLM), and PRD rejection is not built (501).
