@@ -130,3 +130,10 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   would need SQL filtering and pagination at scale. `GET /audit` has a limit (max 500) but no paging cursor.
 - After a PR rejection only the bug agent's follow-up runs in the background; a rejected **config change**
   escalates immediately (no LLM), and PRD rejection is not built (501).
+- **Ticket status has no lifecycle yet.** Tickets are only ever created as `open`; there is an RBAC action
+  `update_ticket_status` but no code or endpoint that changes a status. So `GET /tickets?status=` accepts
+  only `open` (anything else is 422). When a status change is built, add its values to `TicketStatus` in
+  `backend/api/schemas.py` (and ideally a CHECK rule on `tickets.status`).
+- The turn result's `evidence` field holds only the documents the **classifier** cited (often empty, e.g.
+  in the replay recordings). The bug agent's tool calls and verified evidence are a separate endpoint,
+  `GET /sessions/{id}/evidence`, not part of the turn result.

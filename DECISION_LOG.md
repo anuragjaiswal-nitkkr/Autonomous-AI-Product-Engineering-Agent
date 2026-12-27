@@ -404,3 +404,18 @@ Each entry: approaches considered → rejected → chosen, and why.
   no-op. Tested on a copy of the old schema and on a copy of the real file; the real file was backed up
   to `runtime/app.db.backup-pre-v2` (git-ignored) before the first run.
 - PRD rejection is not built: the API answers **501 Not Implemented** (honest), not 422.
+
+## D-043 · One evidence function for UI and API; validated list filters (v2 Stage 1 fixes)
+- **Found in /docs testing:** the Scenario 1 turn returned `"evidence": []`. That field is the
+  classifier's cited documents (`classification.evidence`), which the recording leaves empty. The bug
+  agent's evidence lives in `agent_steps` (every tool call: thought, args, ok, output) and
+  `agent_reports` (the verified report), and the API exposed neither.
+- **Chosen:** `journal.evidence_view(conn, session_id)` reads steps (all rounds), the latest verified
+  report and the last turn's RAG docs. The Streamlit Evidence tab and the new
+  `GET /sessions/{id}/evidence` both call it, so they cannot drift apart. A test runs Scenario 1 directly
+  (as the UI does) and through HTTP and requires identical evidence. **Rejected:** stuffing all steps into
+  every turn result (large, and a resumed investigation spans several turns).
+- **Found:** `GET /tickets?status=null&session_id=0` returned `[]` with no explanation. Filters are now
+  typed: `status` is a Literal of the values that really exist (approvals: the CHECK rule's
+  pending/approved/rejected; tickets: only `open`, see LIMITATIONS), `session_id >= 1`, and a given
+  session must exist (404) and be visible (403). The same rules apply to `/approvals` and `/audit`.

@@ -178,3 +178,6 @@ HTTP (202 in 13 ms, turn done in ~5 s, ops_user 403, engineer 200 -> TICKET_OPEN
 **Known issues:** not a durable queue, single process only, replay limits (LIMITATIONS.md "HTTP API").
 
 **Next (v2 Stages 2-3):** Streamlit UI on top of the API, Docker, deployment.
+- **Fixes after /docs testing (D-043):** `GET /sessions/{id}/evidence` (same data as the Streamlit Evidence
+  tab, one shared `journal.evidence_view`); validated list filters on `/tickets`, `/approvals`, `/audit`
+  (422 / 404 / 403 instead of a silent `[]`). Tests: +11 (`tests/api/test_evidence.py`, `test_filters.py`).

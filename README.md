@@ -80,7 +80,8 @@ silent replay); `live`; `replay`.
 | `POST /sessions/{id}/messages` -> **202** + `turn_id`; `GET /sessions/{id}/turns/{turn_id}` (poll) | session owner or admin (PRD sessions: any role) |
 | `GET /sessions/{id}/prd`, `POST /prd-conflicts/{id}/resolve` | view rule above; resolve: pm_stakeholder, admin |
 | `GET /approvals`, `POST /approvals/{id}/decision` | PR: engineer/admin (reject -> 202 background re-investigation); config change: admin; PRD: pm_stakeholder/admin |
-| `GET /tickets` | view rule above |
+| `GET /sessions/{id}/evidence` | view rule above: the bug agent's tool calls, outputs, verified report and RAG docs (the same data as the Streamlit Evidence tab) |
+| `GET /tickets?status=&session_id=` | view rule above; `status` must be `open` (the only ticket status that exists yet) |
 | `GET /audit?session_id=&limit=` | engineer, admin |
 
 Errors are always `{"error": {"code", "message"}}`: 401 login/token, 403 permission, 404 not found,
@@ -99,6 +100,8 @@ built), 503 no LLM.
 5. `POST /approvals/{approval_id}/decision` with `{"decision": "approve"}` as ops_user -> **403**.
 6. Log in as `engineer` / `eng-demo-pass`, Authorize with the new token, repeat step 5 -> **200**,
    `TICKET_OPEN`. `GET /tickets` shows the release ticket.
+7. `GET /sessions/{id}/evidence`: the 4 investigation steps (SQL breakdown, code search, code read) and the
+   verified report. (The turn result's `evidence` field lists only documents the classifier cited.)
 
 Turns run as FastAPI background tasks: this is **not a durable job queue** (see LIMITATIONS.md).
 
