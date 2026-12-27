@@ -419,3 +419,40 @@ Each entry: approaches considered → rejected → chosen, and why.
   typed: `status` is a Literal of the values that really exist (approvals: the CHECK rule's
   pending/approved/rejected; tickets: only `open`, see LIMITATIONS), `session_id >= 1`, and a given
   session must exist (404) and be visible (403). The same rules apply to `/approvals` and `/audit`.
+
+## D-044 · Streamlit UI on top of the API: two modes, one client interface (v2 Stage 2)
+- **Goal:** the UI can use the FastAPI backend (`UI_MODE=api`) and still work with no API at all
+  (`UI_MODE=direct`, the default and the mode that will be deployed publicly).
+- **Considered:** (a) two separate UIs; (b) `if mode == ...` inside every screen; (c) one small interface,
+  `AgentClient`, with two implementations, so the screens never know the mode.
+- **Chosen:** (c). `ui/client_base.py` (interface, `ClientError`, friendly messages), `ui/api_client.py`
+  (httpx only, JWT, polling), `ui/direct_client.py`. Only `setup_direct()` / `setup_api()` in `ui/app.py`
+  know the mode (login widget, LLM switch).
+- **How DirectClient avoids a second copy of the rules:** it calls the API's own route functions
+  (`backend/api/routes/*.py`) as plain Python functions, with the user from the dropdown instead of a JWT,
+  and runs the route's background task (the agent turn) right away instead of after an HTTP response.
+  So the session-view rule (`can_view_session`), RBAC (`rbac.PERMISSIONS`), the 403/404/409/501/503
+  checks and the response shapes are the same code in both modes. Errors go through one new function,
+  `errors.describe_error`, used by the HTTP handlers too. **Rejected:** a DirectClient that calls the
+  orchestrator and SQL itself (that is what the v1 UI did): it showed every session and the audit log to
+  every role, which is wrong for a public deployment.
+- **Consequences, accepted on purpose:** direct mode now follows the API's view rules (ops_user cannot see
+  another user's private bug session or the audit log); a rejected PR is re-investigated straight away in
+  both modes; offline replay in direct mode uses the API's `ReplayLLM` (the same recorded scripts, chosen
+  by the first message and as_of), so both modes replay identically.
+- **Two small API additions** (the UI needed them in api mode): `labels` (classification history) on
+  `GET /sessions/{id}`, and `GET /sessions/{id}/patches` (patch attempts + escalation report, from one
+  `journal.patches_view`, like `evidence_view`). Both follow the session-view rule.
+- **Api-mode details:** login via `/auth/login`, JWT kept only in `st.session_state` (never printed;
+  `repr` hides it); 401 drops the token and asks to log in again; polling every 1 s up to
+  `UI_TURN_TIMEOUT_SECONDS`, after which the turn is reported as still running with a **Check again**
+  button (the message is never resent); live/replay is the server's choice (`/health`), so the UI's
+  offline switch is shown disabled. A connection failure says the API is not running and how to start it.
+- **PRD Reject** is shown disabled with "PRD rejection is not built yet" instead of a button that always
+  fails (the 501 is still tested at the client level). **New session** clears the current session so the
+  next message starts a fresh one.
+- **Tests:** the same scenario driver (`tests/ui/scenarios.py`) runs every scenario through both clients
+  and requires identical state, label, FSM path, label history, turns, refusals, evidence, patches,
+  approvals and PRD items. Api mode is tested with FastAPI's TestClient as the HTTP client (real routes and
+  JWTs, no network).
+

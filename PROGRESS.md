@@ -181,3 +181,35 @@ HTTP (202 in 13 ms, turn done in ~5 s, ops_user 403, engineer 200 -> TICKET_OPEN
 - **Fixes after /docs testing (D-043):** `GET /sessions/{id}/evidence` (same data as the Streamlit Evidence
   tab, one shared `journal.evidence_view`); validated list filters on `/tickets`, `/approvals`, `/audit`
   (422 / 404 / 403 instead of a silent `[]`). Tests: +11 (`tests/api/test_evidence.py`, `test_filters.py`).
+
+## v2 Stage 2 — Streamlit UI on the FastAPI backend ✅
+
+**Done**
+- `UI_MODE` setting: `direct` (default, no API needed) or `api` (everything through FastAPI at `API_BASE_URL`);
+  `UI_TURN_TIMEOUT_SECONDS` for polling.
+- `ui/client_base.py` (`AgentClient` interface, `ClientError`, friendly messages), `ui/api_client.py`
+  (httpx: JWT login, 202 + polling with a time limit, error mapping), `ui/direct_client.py` (calls the
+  API's route functions in-process, so view rules / RBAC / errors / shapes are shared, not copied).
+- `ui/app.py`: same screens for both modes; api mode: login form, several logged-in users, server LLM mode
+  shown and the offline switch disabled; **New session** button; **Check again** for a turn past the time
+  limit; PRD Reject disabled ("not built yet"); replay-only message for unrecorded text.
+- API additions: `labels` on `GET /sessions/{id}`, `GET /sessions/{id}/patches` (`journal.patches_view`);
+  `errors.describe_error` shared by the HTTP handlers and DirectClient.
+- Tests: `tests/ui/` (scenarios 1, 2, 3a, 3b, 4, 5 identical in both modes incl. evidence; view rules in
+  both modes; replay-only message in both; ApiClient errors 401/403/409/501/503/500, API down, token not
+  shown, polling limit without resend; expired login; api mode starts without backend logic) and
+  `tests/api/test_patches.py`. Full suite: **293 -> 321 passed** (1 live test deselected).
+  `evals/run_scenarios.py --fake`: all 6 PASS.
+- Docs: README "Demo (Streamlit)", DECISION_LOG D-044, LIMITATIONS "Streamlit UI", `docs/explainers/ui_api.md`.
+
+**Checked by hand:** `streamlit run` in both modes (health ok, page 200). AppTest scripts: direct mode on
+`runtime/demo/demo.db` (Scenario 1: ops_user approval denied, audit 403, engineer approves -> TICKET_OPEN,
+pm_stakeholder cannot view it); api mode against uvicorn in replay mode (wrong password refused, Scenario 4
+with three logged-in users through the conflict to PRD v2, replay-only message). Found and fixed: logging in a
+second user reset "Acting as" to the first one.
+
+**Known issues:** direct mode has no password (LIMITATIONS: fix before a public deployment); the page waits
+while a turn runs; the two modes use different databases.
+
+**Next (v2 Stage 3):** Docker and deployment.
+
