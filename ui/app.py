@@ -125,9 +125,14 @@ def setup_api() -> tuple[str | None, ClientFor, list[str], JSON]:
             if st.form_submit_button("Log in") and name:
                 try:
                     state.logins[name] = client().login(name, password)["access_token"]
+                    state.acting = name                  # the user who just logged in acts from now on
                 except ClientError as error:
                     st.error(error.message)
-        username = st.selectbox("Acting as (logged in)", list(state.logins)) if state.logins else None
+        names = list(state.logins)
+        username = None
+        if names:
+            index = names.index(state.acting) if state.get("acting") in names else 0
+            username = state.acting = st.selectbox("Acting as (logged in)", names, index=index)
         if username and st.button("Log out"):
             state.logins.pop(username, None)
             st.rerun()
