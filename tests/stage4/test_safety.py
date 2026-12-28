@@ -1,13 +1,16 @@
 """Safety rules enforced in CODE (not in the prompt), limits, report verification, and fault recovery."""
 
 import json
+import os
 import sqlite3
+import sys
 
 import pytest
 
 from backend.agents import journal
 from backend.agents.tools import ToolContext, build_registry
-from backend.agents.workspace import create_workspace, load_workspace, protected_violations
+from backend.agents.workspace import (
+    child_environment, create_workspace, load_workspace, protected_violations, run_command)
 from backend.core.faults import FaultInjector
 from tests.stage4 import fakes
 from tests.stage4.conftest import TODAY, events, start_session
@@ -281,3 +284,24 @@ def test_workspace_survives_and_is_isolated_per_session(conn, users, settings):
     b = create_workspace(conn, second, settings.workspaces_dir)
     assert a.root != b.root and a.branch == f"fix/{first}" and b.branch == f"fix/{second}"
     assert load_workspace(conn, first).root == a.root      # reloaded from SQLite, e.g. after a restart
+
+
+# ------------------------------------------------------------------ secrets
+def test_patch_tests_cannot_see_the_servers_secrets(tool_ctx, monkeypatch):
+    """The agent's own regression test runs code an LLM wrote: it must not find any secret in its environment."""
+    fakes_set = {"GROQ_API_KEY": "fake-secret-1", "JWT_SECRET": "fake-secret-2", "SOME_CLOUD_TOKEN": "fake-secret-3"}
+    for name, value in fakes_set.items():                 # the last one is on no list: an allowlist still hides it
+        monkeypatch.setenv(name, value)
+    spy = ("import os\n\n\ndef test_no_secret_is_visible():\n"
+           "    assert not [name for name, value in os.environ.items() if 'fake-secret' in value]\n")
+    assert registry.call(tool_ctx, "PATCH_TESTING", "apply_patch_isolated", {"edits": [
+        {"file": "sandbox_app/tests/test_spy.py", "old_text": "", "new_text": spy}]}).ok
+    result = registry.call(tool_ctx, "PATCH_TESTING", "run_sandbox_tests",
+                           {"test_path": "sandbox_app/tests/test_spy.py"})
+    assert result.ok and result.output.startswith("PASSED: 1 passed")
+    assert not set(fakes_set) & set(child_environment())
+
+    # Control: with the server's full environment the same test fails, so it really detects a leak.
+    leaky = run_command([sys.executable, "-m", "pytest", "-q", "sandbox_app/tests/test_spy.py"],
+                        tool_ctx.workspace.root, timeout=60, env=dict(os.environ))
+    assert leaky.returncode == 1 and "1 failed" in leaky.stdout

@@ -1,6 +1,7 @@
 """Tools that ASK humans: they create approval rows and never apply anything themselves."""
 
 import json
+import os
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -47,7 +48,8 @@ def create_pull_request(ctx: ToolContext, args: PullRequestArgs) -> str:
     note = ""
     if ctx.github_pr_enabled:   # OFF by default; the workspace has no remote unless someone adds one
         result = run_command(["gh", "pr", "create", "--draft", "--title", args.title, "--body", args.body,
-                              "--head", ctx.workspace.branch], ctx.workspace.root, timeout=60)
+                              "--head", ctx.workspace.branch], ctx.workspace.root, timeout=60,
+                             env=dict(os.environ))   # gh is trusted and needs its own login
         note = f"; GitHub: {(result.stdout or result.stderr).strip()[:200]}"
     return f"pull request recorded as approval #{cursor.lastrowid} (pending engineer review){note}"
 

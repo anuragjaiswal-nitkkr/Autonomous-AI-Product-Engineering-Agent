@@ -213,3 +213,32 @@ while a turn runs; the two modes use different databases.
 
 **Next (v2 Stage 3):** Docker and deployment.
 
+## v2 Stage 3 — Docker, public demo readiness, final docs ✅
+
+**Done** (no new agent features)
+- Docker: one `Dockerfile` (Python 3.12, git, CPU-only torch, embedding model included, non-root user),
+  `docker-compose.yml` with `api` (health check, `runtime` volume) and `ui` (`UI_MODE=api`), `.dockerignore`.
+  Replay by default, no key needed; secrets only at run time; random JWT secret if none is given.
+- `scripts/docker_check.py`: Scenario 1 from the `ui` container through the UI's `ApiClient`.
+- `PUBLIC_DEMO=true` (`ui/demo.py`): replay only, banner, separate folder and database per browser session, one
+  heavy run at a time ("Please wait"), cleanup after 2 idle hours that skips active and waiting runs.
+- Child processes (patch tests, git) get only an allowlist of environment variables (`workspace.ALLOWED_ENV`).
+- `packages.txt` (git) for Streamlit Community Cloud. README: architecture diagram, Docker, exact deploy steps.
+- Docs: DECISION_LOG D-045 to D-048, LIMITATIONS "Docker and public demo", `docs/explainers/docker.md`.
+
+**Tested**
+- Full suite 321 -> **330 passed** (1 live test deselected): 8 public-demo tests, 1 secrets test.
+  `evals/run_scenarios.py --fake`: all 6 PASS. Docker check: PASS, with no Groq key.
+- On Linux, inside the image: 90 tests (public demo, Stage 4, sandbox app) passed.
+- Memory: a local copy of the Streamlit setup (Debian 13, clean clone, `uv` versions) with a hard 690 MB limit and
+  no swap. Scenario 1, Scenario 5 and two visitors at once passed: 502 MB for programs, 611 MB with file cache.
+- Image: 3.0 GB on disk (0.7 GB compressed).
+
+**Known issues**
+- **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
+- The hosted Streamlit site has not been deployed or tested yet (README has the steps).
+- The full suite takes about 7 minutes on the author's laptop. The 25 slowest tests take 60 % of it: they run the
+  real agent (git workspace, seeded database, pytest in a new process), and the UI tests do so in both modes. Running
+  groups in parallel ran out of memory on that laptop, so the suite is run normally, in one process.
+
+**Next:** deploy the public demo, then the live Scenario 1 run.

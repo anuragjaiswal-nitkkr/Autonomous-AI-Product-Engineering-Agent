@@ -67,6 +67,9 @@ class Settings(BaseSettings):
     ui_mode: Literal["direct", "api"] = "direct"
     api_base_url: str = "http://127.0.0.1:8000"
     ui_turn_timeout_seconds: float = 300.0   # api mode: stop polling after this (the turn keeps running)
+    # true = public website demo: recorded answers only (no live option, no key used), separate data for every
+    # visitor (ui/demo.py). It always runs in the UI process, whatever ui_mode says.
+    public_demo: bool = False
 
     # --- Guardrails / faults ---
     max_input_chars: int = 4000

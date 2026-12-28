@@ -57,10 +57,27 @@ class Workspace:
 
 
 # ------------------------------------------------------------------ subprocess helpers
-def run_command(args: list[str], cwd: Path, timeout: float) -> subprocess.CompletedProcess:
-    """Run a command (argument list, never a shell string) and capture its output. Windows-safe."""
-    env = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
+# The only environment variables a child process gets. An allowlist, not a blocklist: a secret we did not
+# think of (GROQ_API_KEY, JWT_SECRET, a cloud token) is left out by default. Patch tests run code an LLM wrote.
+ALLOWED_ENV: tuple[str, ...] = (
+    "PATH", "LANG", "LC_ALL",                       # find git, text encoding
+    "HOME", "USERPROFILE",                          # git looks for its global config here
+    "TMPDIR", "TEMP", "TMP",                        # pytest's tmp_path
+    "SYSTEMROOT",                                   # Windows: Python cannot start properly without it
+)
+
+
+def child_environment() -> dict[str, str]:
+    env = {name: os.environ[name] for name in ALLOWED_ENV if name in os.environ}
     env["PYTHONDONTWRITEBYTECODE"] = "1"
+    return env
+
+
+def run_command(args: list[str], cwd: Path, timeout: float,
+                env: dict[str, str] | None = None) -> subprocess.CompletedProcess:
+    """Run a command (argument list, never a shell string) and capture its output. Windows-safe.
+    env=None gives it only child_environment(); a caller must pass more on purpose."""
+    env = child_environment() if env is None else env
     try:
         return subprocess.run(args, cwd=cwd, env=env, capture_output=True, text=True,
                               encoding="utf-8", errors="replace", timeout=timeout)
@@ -100,7 +117,7 @@ def create_workspace(
     """Copy sandbox_app/ into base_dir/<session_id>, commit a baseline, branch fix/<session_id>, seed the DB."""
     root = (base_dir / str(session_id)).resolve()
     if root.exists():
-        shutil.rmtree(root, onerror=_make_writable_and_retry)
+        remove_tree(root)
     root.mkdir(parents=True)
     shutil.copytree(source_dir, root / APP_DIR_NAME, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     (root / "pytest.ini").write_text("[pytest]\naddopts = -p no:cacheprovider\n", encoding="utf-8")
@@ -146,6 +163,11 @@ def _make_writable_and_retry(function, path, _exc_info) -> None:  # type: ignore
     """Windows: git marks some files read-only; make them writable so rmtree can delete them."""
     os.chmod(path, 0o700)
     function(path)
+
+
+def remove_tree(path: Path) -> None:
+    """Delete a folder that may contain git repositories (see _make_writable_and_retry)."""
+    shutil.rmtree(path, onerror=_make_writable_and_retry)
 
 
 # ------------------------------------------------------------------ safety checks

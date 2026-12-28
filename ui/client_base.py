@@ -20,6 +20,14 @@ API_DOWN = ("The API is not running (or not answering) at {url}. Start it in ano
 REPLAY_ONLY = ("Replay mode only has recorded answers for the listed demo scenarios (the scenario buttons). "
                "This message is not one of them, so the AI did not answer it and no label was given. Start a "
                "new session from a scenario button, or use live mode (a Groq key) to type your own message.")
+REPLAY_ONLY_PUBLIC = ("This public demo only has recorded AI answers for the listed scenarios (the scenario buttons "
+                      "in the sidebar). This message is not one of them, so the AI did not answer it and no "
+                      "label was given. Please start a scenario from its button.")
+PLEASE_WAIT = ("Please wait: another visitor's agent run is in progress. This demo runs one at a time; yours "
+               "starts automatically.")
+STILL_BUSY = ("Please wait: other visitors' agent runs are still in progress. Nothing was sent or changed; "
+              "please try again in a minute.")
+DEMO_EXPIRED = "Your demo data was deleted after {hours} hours without use. This is a fresh start."
 REPLAY_NO_STEP = ("Replay mode has no recorded answer for this step (the recordings cover each scenario's "
                   "main path only, e.g. not a second investigation after a rejected PR). The session state "
                   "was kept.")
@@ -56,7 +64,7 @@ def error_from(status: int, code: str, message: str) -> ClientError:
     return ClientError(kind, template.format(message), status)
 
 
-def turn_problem(turn: JSON) -> str | None:
+def turn_problem(turn: JSON, public_demo: bool = False) -> str | None:
     """What to tell the user about a turn that did not finish normally; None if it is done."""
     status, error, replay = turn["status"], turn.get("error") or "", turn.get("llm_mode") == "replay"
     if status in ("queued", "running"):
@@ -64,7 +72,9 @@ def turn_problem(turn: JSON) -> str | None:
     if status == "done":
         return None
     if error.startswith("llm_unavailable"):
-        return REPLAY_ONLY if replay else LLM_DOWN
+        if replay:
+            return REPLAY_ONLY_PUBLIC if public_demo else REPLAY_ONLY
+        return LLM_DOWN
     if error.startswith("agent_paused"):
         return REPLAY_NO_STEP if replay else f"The agent paused: {error.removeprefix('agent_paused: ')}"
     return f"The turn failed: {error}"
@@ -74,7 +84,7 @@ class AgentClient(Protocol):
     """Everything the screens can do. One client acts as ONE user (direct: picked user; api: JWT)."""
     username: str
 
-    def info(self) -> JSON: ...                                    # {"ui_mode", "llm_mode", "model"}
+    def info(self) -> JSON: ...          # {"ui_mode", "llm_mode", "model"} (+ "public_demo": True in the demo)
     def list_sessions(self) -> list[JSON]: ...                     # only the sessions this user may view
     def create_session(self, title: str, as_of: date | None) -> JSON: ...
     def session(self, session_id: int) -> JSON: ...                # messages, fsm_path, labels, ...

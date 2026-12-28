@@ -6,9 +6,12 @@
                       JWT login, background turns polled until done. The orchestrator and the database are
                       never imported in this mode.
 
+    PUBLIC_DEMO=true  the public website: direct mode, recorded answers only, separate data for every visitor,
+                      one agent run at a time (ui/demo.py). Overrides UI_MODE; a banner shows that it is on.
+
     streamlit run ui/app.py
 
-Only setup_direct() / setup_api() know the mode. Everything else uses the AgentClient interface
+Only setup_direct() / setup_api() / setup_public_demo() know the mode. Everything else uses the AgentClient interface
 (ui/client_base.py), so the screens are identical in both modes, and so are the view rules and RBAC
 (both modes run the API's own route code). Sidebar: who you are, "today" (as_of), LLM mode, scenarios,
 sessions. Main: chat + tabs for the FSM, evidence, PR diff / PRD, approvals and the audit log.
@@ -77,6 +80,33 @@ def direct_backend() -> Any:
                          now=lambda: datetime.now(timezone.utc))   # an entry point: the real clock is read here
 
 
+@st.cache_resource
+def demo_visitors() -> Any:
+    """Built once per Streamlit server and shared; every visitor's data is kept apart inside it."""
+    from backend.core.rag.dense_index import Embedder
+    from backend.core.rag.reranker import Reranker
+    from ui.demo import DemoVisitors
+    return DemoVisitors(settings, Embedder(settings.embedding_model), Reranker(settings.reranker_model),
+                        now=lambda: datetime.now(timezone.utc), visitors_dir=DEMO_DIR / "visitors")
+
+
+def setup_public_demo() -> tuple[str | None, ClientFor, list[str], JSON]:
+    from ui.demo import EXPIRED_TEXT
+    visitors = demo_visitors()
+    visitor = state.get("visitor")            # this browser session's own database and workspaces
+    if visitor is None or not visitors.touch(visitor.id):
+        if visitor is not None:               # the tab stayed open, but the idle data was cleaned up
+            state.session_id, state.next, state.notices = None, {}, [("info", EXPIRED_TEXT)]
+        visitor = state.visitor = visitors.open()
+    with st.sidebar:                          # no live option and no model choice here
+        username = st.selectbox("Log in as (demo user)", list(visitor.backend.users), index=0)
+
+    def client_for(name: str) -> AgentClient:
+        return visitors.client(visitor, name)
+
+    return username, client_for, list(visitor.backend.users), client_for(username).info()
+
+
 def setup_direct() -> tuple[str | None, ClientFor, list[str], JSON]:
     from ui.direct_client import DirectClient
     backend = direct_backend()
@@ -141,7 +171,17 @@ def setup_api() -> tuple[str | None, ClientFor, list[str], JSON]:
     return username, client_for, list(state.logins), server
 
 
-acting, client_for, available, info = (setup_api if settings.ui_mode == "api" else setup_direct)()
+if settings.public_demo:
+    setup = setup_public_demo
+else:
+    setup = setup_api if settings.ui_mode == "api" else setup_direct
+acting, client_for, available, info = setup()
+public_demo = bool(info.get("public_demo"))
+if public_demo:
+    st.warning("**PUBLIC DEMO MODE IS ON.** The AI answers are **recorded**, not generated live. The agent's "
+               "tools, database queries, code patches and test runs are **real** and run on this server now. "
+               "Other visitors cannot see your sessions. Your data is deleted after 2 hours without use, and "
+               "reloading the page starts fresh.", icon=":material/public:")
 
 
 def do(username: str, work: Callable[[AgentClient], Any]) -> Any:
@@ -173,14 +213,30 @@ def report_turn(turn: JSON | None, username: str) -> None:
     still_running = turn["status"] in ("queued", "running")
     if still_running:          # polling hit the time limit: never resend; the screen offers "Check again"
         state.pending_turn = {"session_id": turn["session_id"], "turn_id": turn["id"], "username": username}
-    problem = turn_problem(turn)
+    problem = turn_problem(turn, public_demo)
     if problem:
         notify("warning" if still_running else "error", problem)
 
 
 def send_message(username: str, session_id: int, text: str) -> None:
     progress = st.empty()
-    turn = do(username, lambda c: c.send(session_id, text, progress=progress.info))
+    # Public demo: the message may have to wait for another visitor's run. Until it is really sent it stays in
+    # the suggested messages, so it is not lost if the wait is interrupted. (Never in api mode: there an
+    # interrupted poll means the message WAS sent, and it must not be sent twice.)
+    unsent = state.next.setdefault(session_id, []) if public_demo else []
+    unsent.insert(0, (username, text))
+
+    def send(client: AgentClient) -> JSON:
+        try:
+            turn = client.send(session_id, text, progress=progress.info)
+        except ClientError as error:
+            if error.code != "busy":
+                unsent.remove((username, text))
+            raise
+        unsent.remove((username, text))
+        return turn
+
+    turn = do(username, send)
     progress.empty()
     report_turn(turn, username)
 

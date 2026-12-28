@@ -456,3 +456,46 @@ Each entry: approaches considered → rejected → chosen, and why.
   approvals and PRD items. Api mode is tested with FastAPI's TestClient as the HTTP client (real routes and
   JWTs, no network).
 
+## D-045 · One Docker image, two services (v2 Stage 3)
+- **Considered:** one image per service; one image started twice with different commands; one container running
+  both programs.
+- **Rejected:** two images duplicate the dependency list; two programs in one container need a process manager and
+  hide which one is unhealthy.
+- **Chosen:** one `Dockerfile`; `docker-compose.yml` starts `api` and `ui` (`UI_MODE=api`) from it. The UI waits
+  until the API's health check passes (it answers AND reads its database). Replay is the default, so no key is needed.
+- Non-root user; the code belongs to root, only `runtime/` (a named volume) is writable. The embedding model is
+  part of the image, so a start does not depend on Hugging Face. CPU-only torch comes from the existing
+  `requirements.txt` index line. Ports are bound to 127.0.0.1 because the demo passwords are public.
+- **JWT secret:** if none is given, the API container creates a random one at start. **Rejected:** falling back to
+  the development secret, which is in this public repository, so anyone could forge an admin token.
+
+## D-046 · Child processes get an allowlist of environment variables (v2 Stage 3)
+- **Problem:** with Docker, secrets are environment variables, and patch tests (code an LLM wrote) inherited all of
+  them.
+- **Rejected:** removing `GROQ_API_KEY` and `JWT_SECRET` by name: the next secret someone adds would leak.
+- **Chosen:** `ALLOWED_ENV` in `workspace.py`, the default for every command. Only the optional `gh pr create` (off
+  by default) asks for the full environment, because it needs its own login. The test has a control: with the full
+  environment, the same spy test does find the fake secrets.
+- **Not solved:** real isolation (see LIMITATIONS). Mounting the Docker socket was rejected.
+
+## D-047 · Public demo: one folder per browser session, replay only, one run at a time (v2 Stage 3)
+- **Considered:** (a) a `visitor_id` column on every table; (b) one database and folder per visitor; (c) real accounts.
+- **Rejected:** (a) touches every query, and one forgotten filter leaks data; (c) is too much for a demo.
+- **Chosen:** (b). `ui/demo.py` copies a prepared template folder for each browser session, so separation does not
+  depend on any query. All existing rules, routes and screens are reused unchanged through `DemoClient`.
+- **Replay is forced, not hidden:** the key is removed from the settings copy and the client is always offline.
+- **One heavy run at a time:** a lock around `send` and PR rejection. While a visitor waits, the message stays in
+  the suggested messages, so it is not lost if the wait is interrupted.
+- **Cleanup safety:** marking a run as in use and deleting a folder need the same lock. Visitors with an active or
+  waiting run are skipped. **Changed from the plan:** old folders are NOT wiped when the server starts, because a
+  second server on the same folder could have an active run; the 2-hour rule removes them instead.
+
+## D-048 · Memory for free hosting: measured, no change needed (v2 Stage 3)
+- **Question:** the embedding model needs torch. Does the public demo fit Streamlit's documented minimum of 690 MB?
+- **Measured:** the real Streamlit server in a container with a 690 MB limit and swap disabled, driven by two browser
+  sessions over Streamlit's own websocket protocol. Highest program memory 502 MB, 611 MB including file cache, 0
+  out-of-memory kills, after Scenario 1, Scenario 5, and two visitors at the same time. A test run adds little,
+  because it is a small separate Python process and only one runs at a time.
+- **Prepared but not needed:** keyword-only search (BM25) in the public demo, which would avoid loading torch.
+- **Simulating the host:** Streamlit's docs say Debian 11, but their 2026 forum build logs show Debian 13, so the
+  local copy used Debian 13. `uv pip compile` also resolves all packages for Debian 11 (checked without installing).

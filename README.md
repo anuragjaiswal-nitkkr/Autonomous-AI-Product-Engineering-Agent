@@ -15,7 +15,34 @@ No agent frameworks: a pure-Python finite state machine decides what is allowed;
 to do among the allowed options. The app under test is `sandbox_app/` (a small, runnable Collections &
 Dialer app with planted, realistic issues, documented in `docs/sandbox_scenarios.md`).
 
-## Pipeline (every user turn)
+**Status, stated plainly:** all scenarios run end to end with *recorded* LLM answers (replay) and real tools,
+databases and test runs. **A full live-model run of Scenario 1 is still pending** (the free Groq daily limit
+stopped it after the first step). Known gaps are in `LIMITATIONS.md`.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U([User in the browser]) --> UI["Streamlit UI<br/>ui/app.py"]
+    UI -->|"UI_MODE=api: HTTP + JWT, polling"| API["FastAPI<br/>backend/api"]
+    UI -->|"UI_MODE=direct or PUBLIC_DEMO"| ORCH
+    API --> ORCH["Orchestrator<br/>guardrail, RBAC, memory"]
+    ORCH --> RAG["Hybrid RAG<br/>BM25 + FAISS + RRF"]
+    ORCH --> FSM{"State machine<br/>decides what is allowed"}
+    LLM["LLM: Groq, or recorded answers (replay)"] <--> FSM
+    FSM -->|bug| BUG["Bug agent<br/>investigate, patch, test"]
+    FSM -->|feature / enhancement| PM["PM agent<br/>versioned PRD, conflicts"]
+    FSM -->|"config or policy"| CFG["Explain, or propose a config change"]
+    BUG --> WS["Isolated git copy of sandbox_app<br/>real pytest run, secrets removed"]
+    WS -->|tests pass| HUMAN
+    WS -->|"2 failed attempts"| ESC["Escalate with a full report"]
+    PM --> HUMAN["Human approval<br/>by role"]
+    CFG --> HUMAN
+    HUMAN --> T([Ticket])
+    ORCH --> DB[("SQLite: sessions, evidence,<br/>approvals, audit log")]
+```
+
+### Pipeline (every user turn)
 
 ```
 input guardrail -> RBAC -> memory (facts, history) -> typed RAG (policies, tickets, past bugs, PRDs, docs,
@@ -34,6 +61,9 @@ feedback; versioned by date) -> FSM + LLM (clarifier, classifier, bug agent / PM
 
 ## Setup (Windows, PowerShell)
 
+Needs **Python 3.12** (the pinned numpy does not support older versions) and **git** (the bug agent uses it).
+To run everything in containers instead, see "Docker".
+
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
@@ -42,6 +72,68 @@ copy .env.example .env          # put your Groq key in .env (optional: offline m
 ```
 
 The first run downloads two small RAG models from Hugging Face (~90 MB each).
+
+## Docker
+
+One image, two services: `api` (FastAPI, http://localhost:8000/docs) and `ui` (Streamlit in api mode,
+http://localhost:8501). **No Groq key is needed: replay is the default.**
+
+```powershell
+docker compose up --build -d                                # start (the first build downloads about 0.7 GB)
+docker compose ps                                           # both should become "healthy" / "running"
+docker compose exec ui python scripts/docker_check.py       # Scenario 1 through the UI's API client
+docker compose logs -f api                                  # server log (Ctrl+C to leave)
+docker compose down                                         # stop; the data stays in the "runtime" volume
+docker compose down -v                                      # stop AND delete all data
+```
+
+Open http://localhost:8501 and log in with a demo user (below). Good to know:
+
+- **Secrets are never in the image.** Compose reads `GROQ_API_KEY`, `JWT_SECRET` and `API_LLM_MODE` from your
+  shell or the git-ignored `.env` file when it starts. Without a `JWT_SECRET` the API creates a random one, so
+  logins end when it restarts.
+- **Live mode:** put your key in `.env`, then `$env:API_LLM_MODE = "live"; docker compose up -d`.
+- The containers run as a normal user (not root), can write only to `runtime/` and their home folder, and are
+  reachable only from your own computer (127.0.0.1). The Docker socket is not mounted.
+- The image takes about 3.0 GB on disk (torch alone is 0.8 GB), plus the build cache.
+- Details and interview questions: `docs/explainers/docker.md`.
+
+## Deploy the public demo (Streamlit Community Cloud, free)
+
+The public demo runs with `PUBLIC_DEMO=true`: recorded AI answers only (no live option, no Groq key), real
+tools and tests, separate data for every visitor, and one agent run at a time.
+
+1. Open https://share.streamlit.io and sign in with the GitHub account that owns this repository.
+2. Click **Create app** (upper right). When asked "Do you already have an app?", click **Yup, I have an app**.
+3. Fill in: **Repository** = this repository, **Branch** = `main`, **Main file path** = `ui/app.py`.
+4. Click **Advanced settings** (on the same page, before deploying):
+   - **Python version: 3.12**
+   - **Secrets:** paste exactly this line (do not add a Groq key):
+     ```toml
+     PUBLIC_DEMO = "true"
+     ```
+5. Click **Save**, then **Deploy**. The first start takes several minutes (it installs the packages, then
+   downloads the embedding model).
+6. **Confirm the demo mode is on:** the page must start with the banner **"PUBLIC DEMO MODE IS ON."** and the
+   sidebar must have no "Offline demo mode" switch and no "Groq model" list. **If the banner is missing, do not
+   share the link**: visitors would share one database. Open the app's menu > **Settings** > **Secrets**, add
+   the line from step 4, save, and choose **Reboot app**.
+7. Check it: open the link in a normal and in a private window, click `1 Dashboard total` in the first (it must
+   reach **AWAITING_APPROVAL**), and make sure the second one's **Session** list stays empty.
+
+If the deploy log stops at the `packages.txt` step with an `apt-get` error, the cause is Streamlit's server, not
+this repository. It happened to all apps with a `packages.txt` in September 2026 and Streamlit fixed it. Reboot the
+app later, or check https://discuss.streamlit.io.
+
+**Tested so far:** a local copy of that setup, not the hosted site itself: a clean clone on Debian 13 with Python
+3.12, the package versions `uv` chooses, a normal user, the secrets file above, and a hard limit of 690 MB without
+swap (Streamlit's documented minimum). Scenario 1, Scenario 5 and two visitors at once passed; the highest program
+memory was 502 MB (611 MB including file cache), with no out-of-memory kill.
+
+`packages.txt` (installs git) and `requirements.txt` are picked up automatically. The Python version cannot be
+changed after deployment: delete the app and deploy it again. A free app goes to sleep after 12 hours without
+visitors; opening it wakes it up (slowly). To try the same mode locally:
+`$env:PUBLIC_DEMO = "true"; .\.venv\Scripts\streamlit.exe run ui\app.py`
 
 ## Demo (Streamlit)
 
@@ -154,6 +246,7 @@ dropdown logs in directly; in api mode the UI and the HTTP API use these passwor
 ## Docs
 
 - `CLAUDE.md`: project rules - `PROGRESS.md`: status - `DECISION_LOG.md`: why things are the way they are
-- `LIMITATIONS.md`: what is not built, stated honestly - `docs/explainers/`: Stages 1-3 explainers and
-  `fastapi.md` (the API layer, one request step by step, interview questions) and `ui_api.md` (the two UI
-  modes, one button click to the final answer, interview questions)
+- `LIMITATIONS.md`: what is not built, stated honestly - `docs/explainers/`: Stages 1-3 explainers,
+  `fastapi.md` (the API layer, one request step by step, interview questions), `ui_api.md` (the two UI
+  modes, one button click to the final answer, interview questions) and `docker.md` (image, compose, public
+  demo, interview questions)
