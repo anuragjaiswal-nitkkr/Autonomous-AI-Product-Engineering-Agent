@@ -1,0 +1,51 @@
+# docker compose up --build     then open http://localhost:8501 (UI) or http://localhost:8000/docs (API)
+#
+# Works without any key: replay (recorded AI answers) is the default. Values in ${...} come from your shell or
+# from a .env file next to this file at run time; they are never written into the image.
+# Ports are published on 127.0.0.1 only: the demo passwords are public.
+services:
+  api:
+    build: .
+    image: collections-agent:v2
+    # No JWT_SECRET given: create a random one, so tokens cannot be forged (logins end when the container restarts).
+    command:
+      - sh
+      - -c
+      - |
+        export JWT_SECRET="$${JWT_SECRET:-$$(python -c 'import secrets; print(secrets.token_urlsafe(48))')}"
+        exec python -m uvicorn backend.api.main:app --host 0.0.0.0 --port 8000
+    environment:
+      API_LLM_MODE: ${API_LLM_MODE:-replay}
+      GROQ_API_KEY: ${GROQ_API_KEY:-}
+      JWT_SECRET: ${JWT_SECRET:-}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - runtime:/app/runtime        # database, search index and patch workspaces survive a restart
+    healthcheck:                    # healthy = the API answers AND can read its database
+      test:
+        - CMD
+        - python
+        - -c
+        - "import json, urllib.request as u; assert json.load(u.urlopen('http://127.0.0.1:8000/health', timeout=4))['database'] == 'ok'"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+
+  ui:
+    build: .
+    image: collections-agent:v2
+    command: ["python", "-m", "streamlit", "run", "ui/app.py", "--server.address=0.0.0.0", "--server.port=8501",
+              "--server.headless=true", "--browser.gatherUsageStats=false"]
+    environment:
+      UI_MODE: api
+      API_BASE_URL: http://api:8000
+    ports:
+      - "127.0.0.1:8501:8501"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  runtime:

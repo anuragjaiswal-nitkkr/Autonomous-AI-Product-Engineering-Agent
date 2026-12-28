@@ -1,0 +1,14 @@
+# Never copied into the image: secrets, local data, the Windows venv, git history
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+.git
+.venv
+venv
+runtime
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/*.db
+**/*.sqlite
