@@ -94,7 +94,7 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   demoable by the deadline.
 - **Minimal PM agent:** PRD rejection is not implemented (approve only; the API answers
   `501 Not Implemented`); conflict detection is one LLM
-  call over the current items (the code only accepts a conflict with an AGREED item key); tickets are the
+  call over the current items (the code only accepts the key of an existing proposed or agreed item); tickets are the
   first 3 requirements.
 - **PRD sessions are collaborative:** after classification any role may post a requirement to a
   feature/enhancement session (that is how a second stakeholder joins); approvals stay RBAC-protected.
@@ -187,8 +187,17 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
   restarted or its storage is reset. Folders left by an earlier server are deleted by the same 2-hour rule.
 - **If `PUBLIC_DEMO` is not set on a public server, visitors share one database.** The deploy steps therefore
   include checking the banner.
-- **The hosted Streamlit site itself has not been tested here**, only a local copy of its setup (README, "Deploy").
-  That copy had 2 CPU cores; Streamlit documents a minimum of 0.078 cores, so runs there can be much slower.
-  Memory was tested with two visitors, not with many.
+- **The hosted demo was tested by hand in all scenarios** (version `v2-stage-3`, https://mercy-ai-engineering-agent.streamlit.app),
+  always with recorded AI answers. There are no automated tests against the hosted site, and its memory use was
+  measured only on a local copy of the setup, with two visitors and 2 CPU cores.
 - **`packages.txt` depends on Streamlit's servers.** In September 2026 a problem in their Debian sources stopped
   every app with a `packages.txt` from deploying until they fixed it. Without git the bug agent cannot run.
+
+
+## PRD conflicts and approvals
+- **Finding a contradiction still depends on the AI.** The code makes sure a reported contradiction is never dropped
+  or overwritten, but in live mode the model may miss one. Contradictions between two items of the first draft, or
+  with a company policy, are not checked.
+- One new message can open a conflict with one existing item only, even if it contradicts several.
+- Approvals are saved completely or not at all. **Rejections of a PR or config change are not one transaction yet:**
+  they also update the search index, which is outside the database. Their checks all run before the first write.

@@ -236,9 +236,9 @@ while a turn runs; the two modes use different databases.
 
 **Known issues**
 - **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
-- The hosted Streamlit site has not been deployed or tested yet (README has the steps).
+- The public demo is deployed (https://mercy-ai-engineering-agent.streamlit.app) and was tested by hand in all scenarios.
 - The full suite takes about 7 minutes on the author's laptop. The 25 slowest tests take 60 % of it: they run the
   real agent (git workspace, seeded database, pytest in a new process), and the UI tests do so in both modes. Running
   groups in parallel ran out of memory on that laptop, so the suite is run normally, in one process.
 
-**Next:** deploy the public demo, then the live Scenario 1 run.
+**Next:** the live Scenario 1 run.
