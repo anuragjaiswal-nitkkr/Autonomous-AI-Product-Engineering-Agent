@@ -32,12 +32,14 @@ def connect(db_path: Path, check_same_thread: bool = True) -> sqlite3.Connection
 MIGRATIONS: tuple[tuple[str, str, str], ...] = (
     ("sessions", "clarification_rounds", "INTEGER NOT NULL DEFAULT 0"),
     ("sessions", "as_of", "TEXT"),
+    ("prd_conflicts", "existing_status", "TEXT NOT NULL DEFAULT 'agreed'"),   # older conflicts: always agreed items
 )
 
 
 # Tables whose CHECK rules changed after they were first created. SQLite cannot ALTER a CHECK, so such a
-# table is rebuilt (see rebuild_if_outdated). prd_items gained the status 'disputed' in v1-demo.
-REBUILD_IF_OUTDATED: tuple[str, ...] = ("prd_items",)
+# table is rebuilt (see rebuild_if_outdated). prd_items gained the status 'disputed' in v1-demo, approvals the
+# status 'superseded' in v2.
+REBUILD_IF_OUTDATED: tuple[str, ...] = ("prd_items", "approvals")
 
 
 def init_db(conn: sqlite3.Connection) -> None:
@@ -97,8 +99,12 @@ def rebuild_if_outdated(conn: sqlite3.Connection, table: str, schema: str) -> bo
 
 @contextmanager
 def transaction(conn: sqlite3.Connection) -> Iterator[sqlite3.Connection]:
-    """All statements inside the block are committed together, or rolled back on error."""
-    conn.execute("BEGIN")
+    """All statements inside the block are committed together, or rolled back on error.
+
+    IMMEDIATE takes the write lock at once, so a check made inside the block cannot become outdated before
+    the write that depends on it (e.g. two people approving at the same moment).
+    """
+    conn.execute("BEGIN IMMEDIATE")
     try:
         yield conn
     except BaseException:

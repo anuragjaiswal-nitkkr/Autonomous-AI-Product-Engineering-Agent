@@ -1,12 +1,14 @@
 """Human review: a rejected PR becomes indexed feedback and drives one more investigation; RBAC on approvals.
 Plus the orchestrator integration: a classified bug runs the bug agent in the same turn."""
 
+import json
 from datetime import date
 
 import pytest
 
 from backend.agents import journal
-from backend.agents.review import ReviewError, reject_config_change, reject_pull_request
+from backend.agents.review import (
+    ReviewError, approve_config_change, approve_pull_request, reject_config_change, reject_pull_request)
 from backend.core.rbac import PermissionDenied
 from backend.engine import fsm, memory
 from backend.engine.orchestrator import Orchestrator
@@ -89,3 +91,33 @@ def test_orchestrator_runs_the_bug_agent_after_classification(conn, users, knowl
     assert result.fsm_state == "AWAITING_APPROVAL", result.reply
     assert "Pull request #" in result.reply
     assert fsm.fsm_path(conn, session_id)[-3:] == ["INVESTIGATING", "PATCH_TESTING", "AWAITING_APPROVAL"]
+
+
+@pytest.mark.parametrize("kind, approve, payload", [
+    ("pr", approve_pull_request, {"title": "Fix the total"}),
+    ("config_change", approve_config_change, {"section": "dialer", "key": "x", "new_value": True}),
+])
+def test_an_approval_that_fails_half_way_saves_nothing(conn, users, monkeypatch, kind, approve, payload):
+    session_id = start_session(conn, users["ops_user"], fakes.S1_REQUEST)
+    fsm.transition(conn, session_id, "AWAITING_APPROVAL", "test", "test setup")
+    approval_id = conn.execute("INSERT INTO approvals (session_id, kind, payload_json, requested_by) VALUES (?, ?, ?, 'bug_agent')",
+                               (session_id, kind, json.dumps(payload))).lastrowid
+
+    def broken(*_args):                       # notify() is the last step: everything else was already written
+        raise RuntimeError("disk full")
+    monkeypatch.setattr("backend.agents.review.notify", broken)
+    with pytest.raises(RuntimeError):
+        approve(conn, users["admin"], approval_id)
+
+    assert conn.execute("SELECT status, decided_by FROM approvals WHERE id = ?", (approval_id,)).fetchone()[:] == ("pending", None)
+    assert conn.execute("SELECT COUNT(*) FROM tickets").fetchone()[0] == 0
+    assert fsm.current_state(conn, session_id) == "AWAITING_APPROVAL"
+    monkeypatch.undo()
+    assert approve(conn, users["admin"], approval_id).fsm_state == "TICKET_OPEN"      # it can be retried
+
+    with pytest.raises(PermissionDenied):     # a denial is NOT rolled back: it must stay in the audit log
+        second = conn.execute("INSERT INTO approvals (session_id, kind, payload_json, requested_by) VALUES (?, ?, ?, 'bug_agent')",
+                              (session_id, kind, json.dumps(payload))).lastrowid
+        conn.execute("UPDATE sessions SET fsm_state = 'AWAITING_APPROVAL' WHERE id = ?", (session_id,))
+        approve(conn, users["ops_user"], second)
+    assert "permission_denied" in events(conn, session_id)

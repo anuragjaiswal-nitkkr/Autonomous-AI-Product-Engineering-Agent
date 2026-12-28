@@ -66,3 +66,31 @@ def test_a_current_database_is_not_rebuilt(tmp_path: Path) -> None:
     db.init_db(conn)
     assert db.rebuild_if_outdated(conn, "prd_items", db.SCHEMA_PATH.read_text(encoding="utf-8")) is False
     conn.close()
+
+
+def test_old_approvals_accept_superseded_after_the_migration_and_keep_every_row(tmp_path: Path) -> None:
+    schema = db.SCHEMA_PATH.read_text(encoding="utf-8")
+    old_schema = schema.replace("'rejected', 'superseded')", "'rejected')").replace(
+        "    resolved_by     TEXT,\n", "    resolved_by     TEXT\n")
+    old_schema = "\n".join(line for line in old_schema.splitlines() if "existing_status" not in line)
+    conn = db.connect(tmp_path / "old.db")
+    conn.executescript(old_schema)                 # approvals and prd_conflicts as they were in v2-stage-3
+    conn.execute("INSERT INTO users (username, role, password_hash) VALUES ('ops_user', 'ops_user', 'x')")
+    conn.execute("INSERT INTO sessions (user_id, title) VALUES (1, 'old session')")
+    for status in ("pending", "approved", "rejected"):
+        conn.execute("INSERT INTO approvals (session_id, kind, payload_json, requested_by, status, comment) "
+                     "VALUES (1, 'prd', '{\"version\": 1}', 'pm_agent', ?, 'note')", (status,))
+    conn.execute("INSERT INTO prd_conflicts (session_id, item_key, existing_text, existing_source, new_text, new_source) "
+                 "VALUES (1, 'R2', 'a', 'ops_user', 'b', 'admin')")
+    before = [tuple(r) for r in conn.execute("SELECT * FROM approvals ORDER BY id")]
+    with pytest.raises(sqlite3.IntegrityError):
+        conn.execute("UPDATE approvals SET status = 'superseded' WHERE id = 1")
+
+    for _run in range(2):                          # safe to run twice
+        db.init_db(conn)
+        assert [tuple(r) for r in conn.execute("SELECT * FROM approvals ORDER BY id")] == before
+    conn.execute("UPDATE approvals SET status = 'superseded' WHERE id = 1")
+    # before this change only agreed items could be in a conflict
+    assert conn.execute("SELECT existing_status FROM prd_conflicts").fetchone()[0] == "agreed"
+    assert conn.execute("PRAGMA foreign_key_check").fetchall() == []
+    conn.close()

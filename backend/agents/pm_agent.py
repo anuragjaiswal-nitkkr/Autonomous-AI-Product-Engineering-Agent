@@ -5,20 +5,24 @@ requirements from being silently overwritten.
   approve (pm_stakeholder/admin) -> items 'agreed' -> 1-3 feature tickets -> TICKET_OPEN
   new requirement from anyone:
      no conflict      -> new PRD version, item 'proposed' -> AWAITING_APPROVAL
-     contradicts an AGREED item -> prd_conflicts row (both positions), item 'disputed', CONFLICT_REVIEW
+     contradicts a proposed or agreed item -> prd_conflicts row (both positions), item 'disputed',
+                         CONFLICT_REVIEW
   resolve (pm_stakeholder/admin): keep_existing / take_new / merge -> new PRD version, the losing text
      is kept as 'superseded' (history is never deleted) -> AWAITING_APPROVAL
+  Only the LATEST version can be approved, and only while no conflict is open (prd_approval_problem). Each
+  approval, resolution and new requirement is saved in one transaction: completely, or not at all.
 The LLM writes text; the code decides states, statuses, versions and who may approve.
 """
 
 import json
 import sqlite3
+from collections.abc import Mapping
 from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
 from backend.agents.bug_agent import AgentResult, notify, open_ticket, requester_role
-from backend.core import audit
+from backend.core import audit, db
 from backend.core.auth import User
 from backend.core.llm import LLMClient, LLMError
 from backend.core.rbac import require_permission
@@ -111,6 +115,13 @@ def _content_with_items(conn: sqlite3.Connection, session_id: int, base: dict[st
 
 
 def _request_approval(conn: sqlite3.Connection, session_id: int, version: int, author: str) -> int:
+    """Ask for approval of the new version; a request still pending for an older version is closed."""
+    replaced = conn.execute("UPDATE approvals SET status = 'superseded', comment = ? "
+                            "WHERE session_id = ? AND kind = 'prd' AND status = 'pending'",
+                            (f"replaced by PRD v{version}", session_id)).rowcount
+    if replaced:
+        audit.log_event(conn, "prd_approval_superseded", actor=author, session_id=session_id,
+                        payload={"replaced_by_version": version, "approvals": replaced})
     cursor = conn.execute("INSERT INTO approvals (session_id, kind, payload_json, requested_by) VALUES (?, 'prd', ?, ?)",
                           (session_id, json.dumps({"version": version}), author))
     notify(conn, session_id, ["pm_stakeholder"], f"PRD v{version} is ready for your approval.")
@@ -153,7 +164,8 @@ class PMAgent:
         return AgentResult("AWAITING_APPROVAL", message, prd.model_dump(), approval_id=approval_id)
 
     def add_requirement(self, session_id: int, user: User, text: str) -> AgentResult:
-        """A stakeholder adds a requirement. A contradiction of an AGREED item is never overwritten."""
+        """A stakeholder adds a requirement. A contradiction of an existing item (proposed or agreed) is never
+        overwritten and never added next to it: people decide."""
         state = fsm.current_state(self.conn, session_id)
         latest = latest_prd(self.conn, session_id)
         if latest is None or state not in ("AWAITING_APPROVAL", "TICKET_OPEN", "PM_DRAFTING"):
@@ -164,27 +176,35 @@ class PMAgent:
             [{"role": "system", "content": CONFLICT_PROMPT},
              {"role": "user", "content": f"EXISTING REQUIREMENTS:\n{listing}\n\nNEW REQUIREMENT from {user.role}: {text}"}],
             schema=ConflictCheck, session_id=session_id).parsed
-        agreed = {i["item_key"]: i for i in items if i["status"] == "agreed"}
-        if state != "PM_DRAFTING":
-            fsm.transition(self.conn, session_id, "PM_DRAFTING", user.username, "new requirement received")
+        existing = next((i for i in items if i["item_key"] == check.conflicts_with), None)
+        with db.transaction(self.conn):         # after the LLM call, so the database is not locked while it answers
+            if state != "PM_DRAFTING":
+                fsm.transition(self.conn, session_id, "PM_DRAFTING", user.username, "new requirement received")
+            if existing is not None:            # code check: only a real key of this PRD counts as a conflict
+                return self._open_conflict(session_id, user, text, existing, check.explanation)
+            return self._add_item(session_id, user, text, latest, check)
 
-        if check.conflicts_with in agreed:      # code check: only a real, AGREED key counts as a conflict
-            existing = agreed[check.conflicts_with]
-            self.conn.execute("UPDATE prd_items SET status = 'disputed' WHERE id = ?", (existing["id"],))
-            cursor = self.conn.execute(
-                "INSERT INTO prd_conflicts (session_id, item_key, existing_text, existing_source, new_text, new_source) "
-                "VALUES (?, ?, ?, ?, ?, ?)",
-                (session_id, existing["item_key"], existing["text"], existing["source_user"], text, user.username))
-            fsm.transition(self.conn, session_id, "CONFLICT_REVIEW", ACTOR, f"conflicts with agreed {existing['item_key']}")
-            audit.log_event(self.conn, "prd_conflict_detected", actor=ACTOR, session_id=session_id,
-                            payload={"item": existing["item_key"], "explanation": check.explanation})
-            notify(self.conn, session_id, ["pm_stakeholder", "admin"],
-                   f"PRD conflict #{cursor.lastrowid} on {existing['item_key']}: needs a decision.")
-            return AgentResult("CONFLICT_REVIEW",
-                               f"This contradicts agreed requirement {existing['item_key']} (\"{existing['text']}\"). "
-                               f"I did not overwrite it: conflict #{cursor.lastrowid} is waiting for a pm_stakeholder "
-                               f"decision. {check.explanation}")
+    def _open_conflict(self, session_id: int, user: User, text: str, existing: dict[str, Any],
+                       explanation: str) -> AgentResult:
+        key, status = existing["item_key"], existing["status"]      # status: proposed or agreed
+        self.conn.execute("UPDATE prd_items SET status = 'disputed' WHERE id = ?", (existing["id"],))
+        cursor = self.conn.execute(
+            "INSERT INTO prd_conflicts (session_id, item_key, existing_text, existing_source, existing_status, "
+            "new_text, new_source) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (session_id, key, existing["text"], existing["source_user"], status, text, user.username))
+        fsm.transition(self.conn, session_id, "CONFLICT_REVIEW", ACTOR, f"conflicts with {status} {key}")
+        audit.log_event(self.conn, "prd_conflict_detected", actor=ACTOR, session_id=session_id,
+                        payload={"item": key, "item_status": status, "explanation": explanation})
+        notify(self.conn, session_id, ["pm_stakeholder", "admin"],
+               f"PRD conflict #{cursor.lastrowid} on {key}: needs a decision.")
+        kind = "agreed" if status == "agreed" else "proposed (not yet approved)"
+        return AgentResult("CONFLICT_REVIEW",
+                           f"This contradicts {kind} requirement {key} (\"{existing['text']}\"). "
+                           f"I did not overwrite it: conflict #{cursor.lastrowid} is waiting for a pm_stakeholder "
+                           f"decision. {explanation}")
 
+    def _add_item(self, session_id: int, user: User, text: str, latest: tuple[int, dict[str, Any]],
+                  check: ConflictCheck) -> AgentResult:
         version = latest[0] + 1
         self.conn.execute("INSERT INTO prd_items (session_id, item_key, text, status, source_user, version_added) "
                           "VALUES (?, ?, ?, 'proposed', ?, ?)",
@@ -193,18 +213,49 @@ class PMAgent:
                               user.username, f"added {check.new_requirement.key} from {user.username}")
         approval_id = _request_approval(self.conn, session_id, saved, ACTOR)
         fsm.transition(self.conn, session_id, "AWAITING_APPROVAL", ACTOR, f"PRD v{saved} awaits approval")
-        return AgentResult("AWAITING_APPROVAL", f"Added {check.new_requirement.key} as PRD v{saved}; waiting for "
-                                                f"approval (#{approval_id}).", approval_id=approval_id)
+        message = f"Added {check.new_requirement.key} as PRD v{saved}; waiting for approval (#{approval_id})."
+        if check.conflicts_with:                # a contradiction with a key this PRD does not have: never drop it silently
+            audit.log_event(self.conn, "prd_conflict_unknown_item", actor=ACTOR, session_id=session_id,
+                            payload={"item": check.conflicts_with, "explanation": check.explanation})
+            message += (f" Please check it before approving: the AI reported a contradiction with "
+                        f"'{check.conflicts_with}', which is not in this PRD. {check.explanation}")
+        return AgentResult("AWAITING_APPROVAL", message, approval_id=approval_id)
 
 
 # ------------------------------------------------------------------ human decisions
+def prd_approval_problem(conn: sqlite3.Connection, approval: Mapping[str, Any]) -> str | None:
+    """Why this PRD approval cannot be approved right now, or None if it can. The ONE rule for approve_prd
+    (the API answers 409 with this text) and for the approvals list (the UI disables the button and shows it)."""
+    session_id, number = approval["session_id"], f"approval #{approval['id']}"
+    latest = latest_prd(conn, session_id)
+    version = json.loads(approval["payload_json"]).get("version")
+    if approval["status"] in ("approved", "rejected"):
+        return f"{number} was already {approval['status']}"
+    if approval["status"] == "superseded" or (latest and version != latest[0]):
+        newest = f"PRD v{latest[0]}" if latest else "a newer version"
+        return f"{number} is for PRD v{version}, which was replaced by {newest}: only the latest version can be approved"
+    conflict = conn.execute("SELECT id, item_key FROM prd_conflicts WHERE session_id = ? AND status = 'open'",
+                            (session_id,)).fetchone()
+    if conflict:
+        return (f"conflict #{conflict['id']} on {conflict['item_key']} is still open: a pm_stakeholder or admin must "
+                "resolve it first")
+    state = fsm.current_state(conn, session_id)
+    return None if state == "AWAITING_APPROVAL" else f"session {session_id} is in state {state}, not awaiting approval"
+
+
 def approve_prd(conn: sqlite3.Connection, user: User, approval_id: int) -> AgentResult:
-    row = conn.execute("SELECT * FROM approvals WHERE id = ? AND kind = 'prd' AND status = 'pending'",
-                       (approval_id,)).fetchone()
+    row = conn.execute("SELECT session_id FROM approvals WHERE id = ? AND kind = 'prd'", (approval_id,)).fetchone()
     if row is None:
-        raise ValueError(f"approval #{approval_id} is not a pending PRD approval")
-    session_id = row["session_id"]
-    require_permission(conn, user, "approve_prd", session_id)
+        raise ValueError(f"approval #{approval_id} is not a PRD approval")
+    require_permission(conn, user, "approve_prd", row["session_id"])   # outside: a denial must stay in the audit log
+    with db.transaction(conn):                                         # all of it is saved, or nothing
+        return _approve_prd(conn, user, approval_id, row["session_id"])
+
+
+def _approve_prd(conn: sqlite3.Connection, user: User, approval_id: int, session_id: int) -> AgentResult:
+    problem = prd_approval_problem(conn, conn.execute("SELECT * FROM approvals WHERE id = ?", (approval_id,)).fetchone())
+    if problem:
+        raise ValueError(problem)
     conn.execute("UPDATE approvals SET status = 'approved', decided_by = ?, "
                  "decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?", (user.username, approval_id))
     conn.execute("UPDATE prd_items SET status = 'agreed' WHERE session_id = ? AND status = 'proposed'", (session_id,))
@@ -221,20 +272,30 @@ def approve_prd(conn: sqlite3.Connection, user: User, approval_id: int) -> Agent
 
 def resolve_conflict(conn: sqlite3.Connection, user: User, conflict_id: int,
                      choice: Literal["keep_existing", "take_new", "merge"], merged_text: str = "") -> AgentResult:
+    row = conn.execute("SELECT session_id FROM prd_conflicts WHERE id = ?", (conflict_id,)).fetchone()
+    if row is None:
+        raise ValueError(f"conflict #{conflict_id} does not exist")
+    require_permission(conn, user, "resolve_prd_conflict", row["session_id"])
+    if choice == "merge" and not merged_text.strip():
+        raise ValueError("a merge needs the merged text")
+    with db.transaction(conn):
+        return _resolve_conflict(conn, user, conflict_id, choice, merged_text)
+
+
+def _resolve_conflict(conn: sqlite3.Connection, user: User, conflict_id: int, choice: str,
+                      merged_text: str) -> AgentResult:
     conflict = conn.execute("SELECT * FROM prd_conflicts WHERE id = ? AND status = 'open'", (conflict_id,)).fetchone()
     if conflict is None:
         raise ValueError(f"conflict #{conflict_id} is not open")
     session_id = conflict["session_id"]
-    require_permission(conn, user, "resolve_prd_conflict", session_id)
-    if choice == "merge" and not merged_text.strip():
-        raise ValueError("a merge needs the merged text")
     latest = latest_prd(conn, session_id)
     assert latest is not None
     version = latest[0] + 1
     disputed = conn.execute("SELECT id FROM prd_items WHERE session_id = ? AND item_key = ? AND status = 'disputed'",
                             (session_id, conflict["item_key"])).fetchone()
     if choice == "keep_existing":
-        conn.execute("UPDATE prd_items SET status = 'agreed' WHERE id = ?", (disputed["id"],))
+        # back to what it was: an item nobody approved yet must not become 'agreed' here
+        conn.execute("UPDATE prd_items SET status = ? WHERE id = ?", (conflict["existing_status"], disputed["id"]))
         # the rejected position is still kept in history
         conn.execute("INSERT INTO prd_items (session_id, item_key, text, status, source_user, version_added) "
                      "VALUES (?, ?, ?, 'superseded', ?, ?)",

@@ -6,6 +6,7 @@
   approve config   (admin only)       -> ops ticket to apply it through the normal change process -> TICKET_OPEN
   reject config    (admin only)       -> feedback stored + indexed -> ESCALATED
 Nothing here deploys code or edits config.json: approval only opens a ticket for humans.
+Each approval is one database transaction: if anything fails, no status, ticket or state change is saved.
 """
 
 import json
@@ -15,7 +16,7 @@ from typing import Any
 
 from backend.agents import journal
 from backend.agents.bug_agent import notify, open_ticket, requester_role
-from backend.core import audit
+from backend.core import audit, db
 from backend.core.auth import User
 from backend.core.rag.documents import KnowledgeDoc
 from backend.core.rbac import require_permission
@@ -47,8 +48,15 @@ def _load_pending(conn: sqlite3.Connection, approval_id: int, kind: str) -> dict
     return {**dict(row), "payload": json.loads(row["payload_json"])}
 
 
+def _load_for(conn: sqlite3.Connection, user: User, approval_id: int, kind: str) -> dict[str, Any]:
+    """The pending approval, if this user may decide it. Called outside a transaction, so that a denial stays in
+    the audit log."""
+    approval = _load_pending(conn, approval_id, kind)
+    require_permission(conn, user, PERMISSION[kind], approval["session_id"])
+    return approval
+
+
 def _decide(conn: sqlite3.Connection, user: User, approval: dict[str, Any], status: str, comment: str) -> None:
-    require_permission(conn, user, PERMISSION[approval["kind"]], approval["session_id"])
     conn.execute("UPDATE approvals SET status = ?, decided_by = ?, comment = ?, "
                  "decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now') WHERE id = ?",
                  (status, user.username, comment, approval["id"]))
@@ -80,7 +88,13 @@ def record_rejection_feedback(conn: sqlite3.Connection, knowledge: Any, session_
 
 # ------------------------------------------------------------------ pull requests
 def approve_pull_request(conn: sqlite3.Connection, user: User, approval_id: int, comment: str = "") -> ReviewResult:
-    approval = _load_pending(conn, approval_id, "pr")
+    _load_for(conn, user, approval_id, "pr")
+    with db.transaction(conn):
+        return _approve_pull_request(conn, user, approval_id, comment)
+
+
+def _approve_pull_request(conn: sqlite3.Connection, user: User, approval_id: int, comment: str) -> ReviewResult:
+    approval = _load_pending(conn, approval_id, "pr")     # again, now with the write lock: nobody else decided it
     _decide(conn, user, approval, "approved", comment)
     session_id = approval["session_id"]
     title = approval["payload"]["title"]
@@ -97,7 +111,7 @@ def reject_pull_request(conn: sqlite3.Connection, knowledge: Any, user: User, ap
                         comment: str) -> ReviewResult:
     if not comment.strip():
         raise ReviewError("a rejection needs a comment: it becomes evidence for the next attempt")
-    approval = _load_pending(conn, approval_id, "pr")
+    approval = _load_for(conn, user, approval_id, "pr")
     _decide(conn, user, approval, "rejected", comment)
     session_id = approval["session_id"]
     payload = approval["payload"]
@@ -119,6 +133,12 @@ def reject_pull_request(conn: sqlite3.Connection, knowledge: Any, user: User, ap
 
 # ------------------------------------------------------------------ config changes
 def approve_config_change(conn: sqlite3.Connection, user: User, approval_id: int, comment: str = "") -> ReviewResult:
+    _load_for(conn, user, approval_id, "config_change")
+    with db.transaction(conn):
+        return _approve_config_change(conn, user, approval_id, comment)
+
+
+def _approve_config_change(conn: sqlite3.Connection, user: User, approval_id: int, comment: str) -> ReviewResult:
     approval = _load_pending(conn, approval_id, "config_change")
     _decide(conn, user, approval, "approved", comment)
     session_id = approval["session_id"]
@@ -136,7 +156,7 @@ def reject_config_change(conn: sqlite3.Connection, knowledge: Any, user: User, a
                          comment: str) -> ReviewResult:
     if not comment.strip():
         raise ReviewError("a rejection needs a comment")
-    approval = _load_pending(conn, approval_id, "config_change")
+    approval = _load_for(conn, user, approval_id, "config_change")
     _decide(conn, user, approval, "rejected", comment)
     session_id = approval["session_id"]
     p = approval["payload"]
