@@ -132,9 +132,8 @@ app later, or check https://discuss.streamlit.io.
 **After pushing an update**, choose **Reboot app** in the app's menu, so no old code or data stays in memory.
 
 **Tested:** the hosted demo by hand in all scenarios (version `v2-stage-3`), and before that a local copy of the
-setup with measurements: a clean clone on Debian 13 with Python
-3.12, the package versions `uv` chooses, a normal user, the secrets file above, and a hard limit of 690 MB without
-swap (Streamlit's documented minimum). Scenario 1, Scenario 5 and two visitors at once passed; the highest program
+setup with measurements: a clean clone on Debian 13 with Python 3.12, the package versions `uv` chooses, a normal
+user, the secrets file above, and a hard limit of 690 MB without swap (Streamlit's documented minimum). Scenario 1, Scenario 5 and two visitors at once passed; the highest program
 memory was 502 MB (611 MB including file cache), with no out-of-memory kill.
 
 `packages.txt` (installs git) and `requirements.txt` are picked up automatically. The Python version cannot be
