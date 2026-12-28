@@ -50,6 +50,11 @@ SCENARIOS: dict[str, dict[str, Any]] = {
     "5 DIWALI50": {"text": bug_fakes.S5_REQUEST, "as_of": DEC_13, "next": []},
 }
 
+# Offered only once PRD v1 is approved: the scenario shows how a change to an AGREED requirement is handled.
+AFTER_PRD_APPROVAL = {pm_fakes.S4_CONFLICT}
+APPROVE_FIRST_HINT = ("**Next step:** approve PRD v1 as pm_stakeholder (Approvals tab). Then the admin's message appears "
+                      "here, to show how a change to an agreed requirement is handled.")
+
 ClientFor = Callable[[str], AgentClient]
 
 settings = get_settings()
@@ -347,6 +352,12 @@ with chat:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
     for i, (who, text) in enumerate(list(state.next.get(sid, []))):
+        if text in AFTER_PRD_APPROVAL:
+            if any(message["content"] == text for message in session["messages"]):
+                continue                                  # somebody already typed it
+            if session["fsm_state"] != "TICKET_OPEN":     # TICKET_OPEN = the PRD is approved
+                st.info(APPROVE_FIRST_HINT)
+                continue
         missing = "" if who in available else f" (log in as {who} first)"
         if st.button(f"Send suggested message as {who}: \"{text[:70]}...\"{missing}", key=f"next-{sid}-{i}",
                      disabled=bool(missing or pending)):
@@ -410,18 +421,22 @@ with tabs_col:
         rows = read(lambda c: c.approvals(sid)) or []
         for row in rows:
             payload = row["payload"]
-            st.markdown(f"**#{row['id']} {row['kind']}** - {row['status']}"
+            version = f" v{payload['version']}" if row["kind"] == "prd" else ""
+            st.markdown(f"**#{row['id']} {row['kind']}{version}** - {row['status']}"
                         + (f" by {row['decided_by']}" if row["decided_by"] else ""))
             if row["kind"] == "config_change":
                 st.write(f"{payload['section']}.{payload['key']}: {payload['current_value']} -> {payload['new_value']}")
             if row["kind"] == "pr" and payload.get("diff"):
                 with st.expander("PR diff"):
                     st.code(payload["diff"], language="diff")
+            blocked = row["blocked_reason"]          # the server's own rule: an old version or an open conflict
+            if blocked:
+                st.caption(f"Cannot be approved: {blocked}.")
             if row["status"] != "pending":
                 continue
             comment = st.text_input("Comment (required to reject)", key=f"c{row['id']}")
             approve_col, reject_col = st.columns(2)
-            if approve_col.button("Approve", key=f"a{row['id']}", disabled=bool(pending)):
+            if approve_col.button("Approve", key=f"a{row['id']}", disabled=bool(pending or blocked)):
                 decide(row["id"], "approve", comment)
             if row["kind"] == "prd":          # the API answers 501 for this: do not offer a button that always fails
                 reject_col.button("Reject", key=f"r{row['id']}", disabled=True, help="PRD rejection is not built yet")
@@ -432,7 +447,7 @@ with tabs_col:
             if conflict["status"] != "open":
                 continue
             st.markdown(f"**Conflict #{conflict['id']} on {conflict['item_key']}**")
-            st.write(f"A (agreed, {conflict['existing_source']}): {conflict['existing_text']}")
+            st.write(f"A ({conflict['existing_status']}, {conflict['existing_source']}): {conflict['existing_text']}")
             st.write(f"B (new, {conflict['new_source']}): {conflict['new_text']}")
             merged = st.text_input("Merged text (for merge)", key=f"m{conflict['id']}")
             for column, choice in zip(st.columns(3), ("keep_existing", "take_new", "merge")):

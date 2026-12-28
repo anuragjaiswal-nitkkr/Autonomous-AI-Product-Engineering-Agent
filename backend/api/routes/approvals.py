@@ -7,14 +7,15 @@
                                  BACKGROUND turn (202 + turn_id); a 2nd rejection -> ESCALATED (200)
          config_change  approve/reject: admin only
          prd            approve: pm_stakeholder/admin; reject: not built yet -> 501
+                        409 for an older PRD version or while a conflict is open (see blocked_reason)
 """
 
 import json
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, BackgroundTasks, Query, Response
 
-from backend.agents.pm_agent import approve_prd
+from backend.agents.pm_agent import approve_prd, prd_approval_problem
 from backend.agents.review import (
     approve_config_change, approve_pull_request, reject_config_change, reject_pull_request)
 from backend.api import turns
@@ -37,7 +38,15 @@ def list_approvals(conn: Conn, user: CurrentUser, status: ApprovalStatus | None 
                               "JOIN sessions s ON s.id = a.session_id "
                               "WHERE (? IS NULL OR a.status = ?) AND (? IS NULL OR a.session_id = ?) ORDER BY a.id",
                         (status, status, session_id, session_id))
-    return [ApprovalOut(**row, payload=json.loads(row["payload_json"])) for row in rows if can_view_session(user, row)]
+    return [ApprovalOut(**row, payload=json.loads(row["payload_json"]), blocked_reason=_blocked_reason(conn, row))
+            for row in rows if can_view_session(user, row)]
+
+
+def _blocked_reason(conn: Conn, row: dict[str, Any]) -> str | None:
+    """The same rule approve_prd enforces, shown before anyone clicks."""
+    if row["kind"] != "prd" or row["status"] not in ("pending", "superseded"):
+        return None
+    return prd_approval_problem(conn, row)
 
 
 @router.post("/approvals/{approval_id}/decision", response_model=DecisionOut,
@@ -56,7 +65,7 @@ def decide(approval_id: int, body: DecisionIn, response: Response, background: B
                                                    "Approve it, or post a new requirement to change it.")
         try:
             result = approve_prd(conn, user, approval_id)
-        except ValueError as error:               # not pending any more
+        except ValueError as error:               # an old version, an open conflict, or already decided
             raise ApiError(409, "conflict", str(error)) from error
         return DecisionOut(fsm_state=result.fsm_state, message=result.message)
 

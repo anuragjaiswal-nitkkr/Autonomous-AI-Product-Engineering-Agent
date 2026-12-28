@@ -146,7 +146,7 @@ class PatchesOut(BaseModel):
 
 # ------------------------------------------------------------------ approvals, PRD, tickets, audit
 # Allowed values for list filters, so a wrong value is a 422 instead of a silent empty list.
-ApprovalStatus = Literal["pending", "approved", "rejected"]   # = the CHECK rule on approvals.status
+ApprovalStatus = Literal["pending", "approved", "rejected", "superseded"]   # = the CHECK rule on approvals.status
 TicketStatus = Literal["open"]   # the only status the code writes; no status change is built yet (LIMITATIONS)
 
 
@@ -160,6 +160,7 @@ class ApprovalOut(BaseModel):
     decided_at: str | None
     comment: str | None
     payload: dict[str, Any]
+    blocked_reason: str | None = None   # PRD, not decided yet: why it cannot be approved now (the 409 text)
 
 
 class DecisionIn(BaseModel):
@@ -201,6 +202,7 @@ class PrdConflictOut(BaseModel):
     item_key: str
     existing_text: str
     existing_source: str
+    existing_status: str   # proposed or agreed, before the conflict
     new_text: str
     new_source: str
     status: str

@@ -236,9 +236,28 @@ while a turn runs; the two modes use different databases.
 
 **Known issues**
 - **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
-- The hosted Streamlit site has not been deployed or tested yet (README has the steps).
 - The full suite takes about 7 minutes on the author's laptop. The 25 slowest tests take 60 % of it: they run the
   real agent (git workspace, seeded database, pytest in a new process), and the UI tests do so in both modes. Running
   groups in parallel ran out of memory on that laptop, so the suite is run normally, in one process.
 
-**Next:** deploy the public demo, then the live Scenario 1 run.
+## Fix after the hosted demo test — PRD conflicts and approvals ✅
+
+The public demo is deployed (https://mercy-ai-engineering-agent.streamlit.app, recorded AI answers) and the author
+tested all scenarios there by hand (version `v2-stage-3`). That test found the Scenario 4 problem fixed here (D-049).
+
+**Done**
+- A new requirement that contradicts a **proposed** item now opens a conflict too, not only one that contradicts an
+  agreed item. "Keep existing" gives the item its earlier status back, so nothing becomes agreed without an approval.
+- Only the latest PRD version can be approved (older pending approvals become `superseded`), and never while a
+  conflict is open. The API answers 409 with the reason; the UI shows the same reason and disables the button.
+- Each approval (PRD, PR, config change) is one database transaction: if a check fails, nothing is saved.
+- UI: the admin's suggested message appears after PRD v1 is approved; until then a hint says what to do.
+
+**Tested:** full suite 330 -> **343 tests**, no existing test weakened; `evals/run_scenarios.py --fake` and the Docker
+check. The database migration was also run on copies of the local databases: all rows were kept.
+
+**Known issues**
+- **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
+- The hosted demo has not been re-tested since this fix. In live mode, finding a contradiction still depends on the AI.
+
+**Next:** re-check Scenario 4 on the hosted demo, then the live Scenario 1 run.

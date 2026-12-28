@@ -168,7 +168,8 @@ CREATE TABLE IF NOT EXISTS prd_conflicts (
     new_source      TEXT NOT NULL,
     status          TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
     resolution      TEXT,
-    resolved_by     TEXT
+    resolved_by     TEXT,
+    existing_status TEXT NOT NULL DEFAULT 'agreed'   -- the item's status before the dispute (proposed or agreed)
 );
 
 CREATE TABLE IF NOT EXISTS approvals (
@@ -177,7 +178,7 @@ CREATE TABLE IF NOT EXISTS approvals (
     kind         TEXT NOT NULL CHECK (kind IN ('pr', 'prd', 'config_change')),
     payload_json TEXT NOT NULL,
     requested_by TEXT NOT NULL,
-    status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+    status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected', 'superseded')),
     decided_by   TEXT,
     decided_at   TEXT,
     comment      TEXT

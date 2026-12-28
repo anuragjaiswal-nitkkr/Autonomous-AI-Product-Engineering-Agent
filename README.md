@@ -1,5 +1,9 @@
 # Autonomous AI Product & Engineering Agent
 
+**Live demo: https://mercy-ai-engineering-agent.streamlit.app** (no login or key needed). The AI answers are
+**recorded**, while the agent's tools, database queries, patches and test runs are **real** and run on the server.
+After a quiet period the first visit takes a while, because the free server has to wake up.
+
 An AI agent for a "Collections & Dialer" product team. It takes user complaints and feature requests,
 asks clarifying questions, classifies them, and then does what the case needs:
 
@@ -8,7 +12,7 @@ asks clarifying questions, classifies them, and then does what the case needs:
 - **config/ops or intended policy** -> explains it with a policy citation, or proposes a config change
   that only an admin can approve (never applied automatically);
 - **feature / enhancement** -> writes a versioned PRD for pm_stakeholder approval, and detects when a new
-  stakeholder requirement contradicts an agreed one (conflict review instead of overwriting);
+  stakeholder requirement contradicts an existing one (conflict review instead of overwriting);
 - **business conflict or unknown cause** -> escalates to humans with a full report.
 
 No agent frameworks: a pure-Python finite state machine decides what is allowed; the LLM decides what
@@ -125,9 +129,11 @@ If the deploy log stops at the `packages.txt` step with an `apt-get` error, the 
 this repository. It happened to all apps with a `packages.txt` in September 2026 and Streamlit fixed it. Reboot the
 app later, or check https://discuss.streamlit.io.
 
-**Tested so far:** a local copy of that setup, not the hosted site itself: a clean clone on Debian 13 with Python
-3.12, the package versions `uv` chooses, a normal user, the secrets file above, and a hard limit of 690 MB without
-swap (Streamlit's documented minimum). Scenario 1, Scenario 5 and two visitors at once passed; the highest program
+**After pushing an update**, choose **Reboot app** in the app's menu, so no old code or data stays in memory.
+
+**Tested:** the hosted demo by hand in all scenarios (version `v2-stage-3`), and before that a local copy of the
+setup with measurements: a clean clone on Debian 13 with Python 3.12, the package versions `uv` chooses, a normal
+user, the secrets file above, and a hard limit of 690 MB without swap (Streamlit's documented minimum). Scenario 1, Scenario 5 and two visitors at once passed; the highest program
 memory was 502 MB (611 MB including file cache), with no out-of-memory kill.
 
 `packages.txt` (installs git) and `requirements.txt` are picked up automatically. The Python version cannot be
@@ -167,7 +173,7 @@ listed scenarios". In api mode, a turn still running after the time limit is nev
 | 1 Dashboard total | `1 Dashboard total` | SQL breakdown (1,065,050 vs 862,950; gap = REVERSED + CANCELLED), patch `status = 'SUCCESS'` + regression test, 42 tests pass, PR. Approve as ops_user -> denied; as engineer -> TICKET_OPEN |
 | 2 Vague AI ask | `2 AI productivity` | Clarifier challenges "AI" and asks which agents / which metric, then baseline / impact (use the suggested-reply buttons). new_feature -> PRD v1 with "unknown - to measure" baselines. Approve as pm_stakeholder -> 3 tickets |
 | 3 Calls after 7 PM | `3 Calls after 7 PM` / `(2027)` | 2026-12-13: reclassified bug -> config_or_ops, CLOSED as intended citing COMP-001. 2027-02-01: config-change proposal, admin-only approval, never applied |
-| 4 Export + conflict | `4 Report export + conflict` | PRD v1 approved by pm_stakeholder; suggested message from admin ("mask phone numbers") contradicts agreed R2 -> CONFLICT_REVIEW, R2 "disputed"; resolve (keep / take new / merge) -> PRD v2, old text kept as superseded |
+| 4 Export + conflict | `4 Report export + conflict` | PRD v1. Approve it as pm_stakeholder; then the admin's suggested message appears ("mask phone numbers"). It contradicts agreed R2 -> CONFLICT_REVIEW, R2 "disputed"; resolve (keep / take new / merge) -> PRD v2, old text kept as superseded. If the admin writes it before the approval, the contradiction with the proposed R2 is flagged too. Only the latest PRD version can be approved, and never while a conflict is open |
 | 5 DIWALI50 | `5 DIWALI50` | Two patches break `test_minimum_settlement_floor` -> ESCALATED as a business rule conflict (FIN-012 vs campaign), both diffs, safe rounding fix attached |
 
 ## HTTP API (FastAPI, v2)
@@ -192,7 +198,7 @@ silent replay); `live`; `replay`.
 | `POST /sessions`, `GET /sessions`, `GET /sessions/{id}` (with messages, FSM path, label history) | any role; you see your own sessions, engineers/admins see all, PRD sessions are visible to everyone |
 | `POST /sessions/{id}/messages` -> **202** + `turn_id`; `GET /sessions/{id}/turns/{turn_id}` (poll) | session owner or admin (PRD sessions: any role) |
 | `GET /sessions/{id}/prd`, `POST /prd-conflicts/{id}/resolve` | view rule above; resolve: pm_stakeholder, admin |
-| `GET /approvals`, `POST /approvals/{id}/decision` | PR: engineer/admin (reject -> 202 background re-investigation); config change: admin; PRD: pm_stakeholder/admin |
+| `GET /approvals`, `POST /approvals/{id}/decision` | PR: engineer/admin (reject -> 202 background re-investigation); config change: admin; PRD: pm_stakeholder/admin (409 with the reason for an older version or an open conflict; also in `blocked_reason`) |
 | `GET /sessions/{id}/evidence` | view rule above: the bug agent's tool calls, outputs, verified report and RAG docs (the same data as the Streamlit Evidence tab) |
 | `GET /sessions/{id}/patches` | view rule above: every patch attempt (hypothesis, diff, test result) and the escalation report (the PR diff tab) |
 | `GET /tickets?status=&session_id=` | view rule above; `status` must be `open` (the only ticket status that exists yet) |

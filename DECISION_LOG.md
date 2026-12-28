@@ -499,3 +499,20 @@ Each entry: approaches considered → rejected → chosen, and why.
 - **Prepared but not needed:** keyword-only search (BM25) in the public demo, which would avoid loading torch.
 - **Simulating the host:** Streamlit's docs say Debian 11, but their 2026 forum build logs show Debian 13, so the
   local copy used Debian 13. `uv pip compile` also resolves all packages for Debian 11 (checked without installing).
+
+## D-049 · Contradictions with proposed items, and all-or-nothing approvals
+- **Found in the hosted demo (Scenario 4):** the admin's phone-masking message, sent BEFORE PRD v1 was approved, was
+  added as R4 without a warning. The model had reported the contradiction with R2; the code accepted only `agreed`
+  items and dropped it. Two approvals (v1 and v2) then stayed pending, and approving the old v1 marked both R2 and R4 as agreed.
+- **Chosen:** a contradiction with any existing item (proposed or agreed) opens a conflict. `prd_conflicts` remembers
+  the item's earlier status, so "keep existing" cannot turn an unapproved item into an agreed one.
+- **Approvals:** a new PRD version marks the older pending approval `superseded`. One function,
+  `prd_approval_problem`, decides whether a PRD can be approved. `approve_prd` uses it (the API answers 409 with its text)
+  and the approvals list returns it as `blocked_reason` (the UI disables the button and shows the same text).
+- **One transaction per approval** (PRD, PR, config change), opened with `BEGIN IMMEDIATE`, so two people cannot
+  approve at the same moment on outdated checks. The permission check runs before it, because a rolled-back denial
+  would disappear from the audit log.
+- **Rejected:** marking old approvals as `rejected` (no person rejected them); blocking new messages until the PRD is approved
+  (stakeholders should be able to object early); checking only in the UI (the API would still accept it).
+- **UI:** the admin's suggested message appears only after PRD v1 is approved, with a hint until then.
+- **Migration:** `approvals` is rebuilt with the existing recipe (D-042) and `prd_conflicts` gets one column; all rows are kept.
