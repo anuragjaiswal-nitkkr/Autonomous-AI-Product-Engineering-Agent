@@ -81,10 +81,13 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - **Search/replace patches only edit existing text or add new test files**; no renames or deletions.
 - **No real PR by default**; the PR is an approvals row with the diff. `github_pr_enabled` is off.
 - **Workspaces are not cleaned up automatically** (kept for resume and review) under `runtime/workspaces/`.
+  Only the public demo cleans up (see "Docker and public demo").
+- **A full live-model run of Scenario 1 is still pending.** The last live run (gpt-oss-20b) completed the first
+  investigation step and then hit Groq's daily token limit. Everything shown end to end uses recorded answers.
 - Token limit counts the audit's LLM tokens per session; cached answers count as 0.
 
 ## PM agent and demo (v1-demo)
-- **Not built (time):** Docker,
+- **Not built (time):**
   the full evaluation suite for all agents (only `evals/run_scenarios.py`, the RAG eval and the
   classification eval exist), a follow-up scheduler for open questions/owners, and delivery validation
   (the VALIDATING state after a release is never entered). These were cut to make all 5 scenarios
@@ -142,9 +145,10 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 ## Streamlit UI (v2 Stage 2)
 - **Direct mode has no real login: the sidebar dropdown lets anyone act as any demo user, including
   admin.** The view rules and RBAC are enforced for the CHOSEN user (the same code as the API), but who
-  you are is not checked. Before a public deployment of direct mode, add a password step (for example
-  `auth.authenticate` before a user is accepted) or deploy api mode, which needs the demo passwords.
-  The demo passwords themselves are public (README), so neither mode is private for a real company.
+  you are is not checked. The public demo (`PUBLIC_DEMO=true`) keeps the dropdown on purpose, but every visitor
+  acts only inside their own separate data. For a real company, add a password step (for example
+  `auth.authenticate` before a user is accepted) or use api mode. The demo passwords themselves are public
+  (README), so neither mode is private for a real company.
 - **The page waits while a turn runs.** Direct mode runs the turn inside the Streamlit script (one
   progress line, no live steps). Api mode polls every second until done/failed or the time limit
   (`UI_TURN_TIMEOUT_SECONDS`, default 300 s); then it shows "still running" and a **Check again** button
@@ -163,3 +167,28 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - UI tests drive the clients (`AgentClient`) and start `app.py` with Streamlit's AppTest only in api mode
   with the API down. Clicking through the screens with a logged-in user was checked by hand (AppTest
   scripts against a real uvicorn), not by an automated test.
+
+
+## Docker and public demo (v2 Stage 3)
+- **Patch tests are not isolated in their own container.** They run as a child process inside the API (or
+  Streamlit) container, as the same non-root user. They get only a small allowlist of environment variables, but
+  hostile code could still try to read the parent process's environment (`/proc/<pid>/environ`), use the network,
+  or write to `runtime/`. In replay mode the patches are fixed recordings; the risk is real only in live mode.
+  Starting a container per test would need the Docker socket, which would give the app root-like control of the
+  host, so it is not mounted. A proper fix is a separate runner service without secrets or network.
+- **The containers are for local use:** plain HTTP, published on 127.0.0.1 only, one API process, public demo
+  passwords. Putting them on the internet needs HTTPS, real users and login rate limits.
+- **All users of the Docker setup share one database** (like a team would). Only `PUBLIC_DEMO` separates visitors.
+- **The public demo is replay only** and forgets everything on a page reload: the visitor's data is tied to the
+  browser session. Data is separated between visitors, not hidden from whoever runs the server.
+- **One heavy run at a time in the public demo.** Others wait in no particular order (a lock, not a queue), and
+  after 10 minutes they are asked to try again.
+- **Cleanup runs only when a new visitor arrives.** With no new visitors, idle data stays until the server is
+  restarted or its storage is reset. Folders left by an earlier server are deleted by the same 2-hour rule.
+- **If `PUBLIC_DEMO` is not set on a public server, visitors share one database.** The deploy steps therefore
+  include checking the banner.
+- **The hosted Streamlit site itself has not been tested here**, only a local copy of its setup (README, "Deploy").
+  That copy had 2 CPU cores; Streamlit documents a minimum of 0.078 cores, so runs there can be much slower.
+  Memory was tested with two visitors, not with many.
+- **`packages.txt` depends on Streamlit's servers.** In September 2026 a problem in their Debian sources stopped
+  every app with a `packages.txt` from deploying until they fixed it. Without git the bug agent cannot run.
