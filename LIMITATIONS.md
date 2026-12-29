@@ -82,8 +82,20 @@ What the system does NOT do well, or does only partially. Kept honest on purpose
 - **No real PR by default**; the PR is an approvals row with the diff. `github_pr_enabled` is off.
 - **Workspaces are not cleaned up automatically** (kept for resume and review) under `runtime/workspaces/`.
   Only the public demo cleans up (see "Docker and public demo").
-- **A full live-model run of Scenario 1 is still pending.** The last live run (gpt-oss-20b) completed the first
-  investigation step and then hit Groq's daily token limit. Everything shown end to end uses recorded answers.
+- **Only one complete live-model run exists: Scenario 1, 2026-12-29, gpt-oss-120b.** It passed, but one run says
+  nothing about how often the agent succeeds. Scenarios 2-5 have no complete live run, and the public demo uses
+  recorded answers.
+- **That run did not cover clarification or classification.** For the bug scenarios, `evals/run_scenarios.py` creates
+  the session at INVESTIGATING with a preset label (`bug`, 0.9) to save quota. A live run from the first message
+  to the fix has not been done.
+- **The report verifier is too strict about sums.** It accepts a number that is in a tool output, or is the sum or
+  difference of two such numbers. The live report gave the dashboard total as 1,065,050, which is the sum of three
+  (862,950 SUCCESS + 118,300 REVERSED + 83,800 CANCELLED). The number is correct, but the report was flagged
+  `unverified_report` and its confidence cut from 0.94 to 0.658, close to the 0.6 limit below which the agent
+  escalates instead of patching. The flag was still accurate in one way: the agent worked the total out and never
+  ran a query that returned it. Not fixed yet.
+- **The live run's own regression test is narrow:** it checks that REVERSED payments are excluded, but not CANCELLED
+  ones. The fix itself (`status = 'SUCCESS'`) excludes both.
 - Token limit counts the audit's LLM tokens per session; cached answers count as 0.
 
 ## PM agent and demo (v1-demo)

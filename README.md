@@ -20,8 +20,17 @@ to do among the allowed options. The app under test is `sandbox_app/` (a small, 
 Dialer app with planted, realistic issues, documented in `docs/sandbox_scenarios.md`).
 
 **Status, stated plainly:** all scenarios run end to end with *recorded* LLM answers (replay) and real tools,
-databases and test runs. **A full live-model run of Scenario 1 is still pending** (the free Groq daily limit
-stopped it after the first step). Known gaps are in `LIMITATIONS.md`.
+databases and test runs. **Scenario 1 (the dashboard bug) has also passed once with the live model**
+(`gpt-oss-120b`, 2026-12-29). The agent found the cause, changed the filter to `status = 'SUCCESS'` in its
+isolated copy and passed all 42 tests on the first attempt, in 9 LLM calls, 33,164 tokens and about 3 minutes
+(estimated cost $0.008).
+
+- This is **one run**, not a success rate. It started at the investigation step with the label `bug` already set, so
+  it did not test live clarification or classification. No other scenario has a complete live run yet.
+- The report was flagged `unverified_report`, which lowered its confidence from 0.94 to 0.658. The flagged number,
+  Rs 1,065,050, is correct, but it is a sum of three query results and the checker accepts sums of only two.
+
+Details and other known gaps are in `LIMITATIONS.md`.
 
 ## Architecture
 

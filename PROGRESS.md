@@ -134,7 +134,7 @@ conflict, rounding fix kept as a green partial fix). sandbox_app unchanged.
 **Live (gpt-oss-20b, Scenario 1)**: first runs failed with HTTP 400 "model called a tool" (gpt-oss
 called its built-in `repo_browser` namespace). Fixed by prompt wording (D-036). The next run completed
 step 1 with plain JSON, then hit 20b's DAILY token limit (retry-after ~600 s) and paused (state kept).
-A full live Scenario 1 run is still to do once the quota resets.
+The first complete live run came later, on 2026-12-29 (see the last section).
 
 **Decisions:** DECISION_LOG D-032 to D-036. **Known issues:** LIMITATIONS.md "Bug agent".
 
@@ -235,7 +235,6 @@ while a turn runs; the two modes use different databases.
 - Image: 3.0 GB on disk (0.7 GB compressed).
 
 **Known issues**
-- **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
 - The full suite takes about 7 minutes on the author's laptop. The 25 slowest tests take 60 % of it: they run the
   real agent (git workspace, seeded database, pytest in a new process), and the UI tests do so in both modes. Running
   groups in parallel ran out of memory on that laptop, so the suite is run normally, in one process.
@@ -257,7 +256,27 @@ tested all scenarios there by hand (version `v2-stage-3`). That test found the S
 check. The database migration was also run on copies of the local databases: all rows were kept.
 
 **Known issues**
-- **A full live-model run of Scenario 1 is still pending** (Groq daily limit).
 - The hosted demo has not been re-tested since this fix. In live mode, finding a contradiction still depends on the AI.
 
-**Next:** re-check Scenario 4 on the hosted demo, then the live Scenario 1 run.
+**Next:** re-check Scenario 4 on the hosted demo.
+
+## First complete live run — Scenario 1 ✅ (one run, 2026-12-29)
+
+`run_scenarios.py --live --scenario 1 --model openai/gpt-oss-120b`. No code has been changed since.
+
+| | |
+|---|---|
+| Result | PASS: AWAITING_APPROVAL. The runner then checked that ops_user is refused and approved as engineer -> TICKET_OPEN |
+| Fix (isolated copy only) | `sandbox_app/dashboard.py`: `status != 'PENDING'` -> `status = 'SUCCESS'`, plus one new regression test |
+| Tests | 42 passed, 0 failed, on attempt 1 |
+| Work | 6 investigation steps, 9 LLM calls, 33,164 tokens (28,223 in, 4,941 out), estimated $0.00794 |
+| Time | 181.6 s, of which about 79 s was waiting for Groq's per-minute limit (4 x HTTP 429, each solved by one retry) |
+| Model | gpt-oss-120b answered all 9 calls; the 20b fallback was not used and nothing came from the cache |
+| Report | confidence 0.658 (0.94 x 0.7), flag `unverified_report` |
+
+- **The flag:** the verifier did not find 1,065,050 in any tool output. The number is correct (862,950 + 118,300 +
+  83,800), but the verifier accepts sums of only two numbers. The one repair attempt did not clear it.
+- **Not covered:** clarification and classification. The runner starts this scenario at INVESTIGATING with a preset label.
+- **One run only:** no success rate can be drawn from it. Scenarios 2-5 have no complete live run.
+
+**Next:** decide whether the verifier should accept longer sums; a live run from the first message to the fix.
